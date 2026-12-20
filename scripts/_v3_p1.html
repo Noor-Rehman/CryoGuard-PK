@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>CryoGuard-PK · Glacier Hazard Screening</title>
+<style>__LEAFLET_CSS__
+__CSS__</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sb">
+    <div class="brand">
+      <div class="logo">
+        <img src="__IMG_LOGO__" alt="CryoGuard-PK logo"/>
+      </div>
+      <h1>CryoGuard-PK</h1>
+      <div class="tg">SEEING THE SLOPE BEFORE IT FAILS</div>
+    </div>
+
+    <nav class="nav">
+      <button class="nv on" data-view="overview">__I_HOME__ Overview</button>
+      <button class="nv" data-view="map">__I_MAP__ Monitoring Map</button>
+      <button class="nv" data-view="lake">__I_WAVES__ Lake Change</button>
+      <button class="nv" data-view="slope">__I_MT__ Slope &amp; Ice</button>
+      <button class="nv" data-view="review">__I_STAR__ Risk Review</button>
+      <button class="nv" data-view="analytics">__I_BARS__ Analytics</button>
+      <button class="nv" data-view="data">__I_DB__ Data Catalog</button>
+      <button class="nv" data-view="reports">__I_DOC__ Reports</button>
+      <button class="nv" data-view="settings">__I_GEAR__ Settings</button>
+    </nav>
+
+    <div class="sphoto">
+      <img src="__IMG_SIDE__" alt="Karakoram peaks"/>
+      <div class="fade"></div>
+      <div class="badge">
+        <span class="ck">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#06231a"
+               stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12.5l5.5 5.5L20 6.5"/></svg>
+        </span>
+        <span><b>Research Prototype</b><span>Not an Official Warning</span></span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <div class="mn">
+
+    <!-- navbar -->
+    <header class="navbar">
+      <div class="nbg" style="background-image:url(__IMG_NAV__)"></div>
+      <div class="nb">
+        <img class="navlogo" src="__IMG_LOGO__" alt="CryoGuard-PK logo"/>
+        <div>
+          <h2>CryoGuard-PK</h2>
+          <div class="tg">SEEING THE SLOPE BEFORE IT FAILS</div>
+        </div>
+      </div>
+      <div class="vr"></div>
+      <nav class="pills">
+        <button class="pl on" data-view="overview">__I_HOME__ Dashboard</button>
+        <button class="pl" data-view="map">__I_PIN__ Monitoring</button>
+        <button class="pl" data-view="analytics">__I_BARS__ Analytics</button>
+        <button class="pl" data-view="reports">__I_DOC__ Reports</button>
+        <button class="pl" data-view="settings">__I_GEAR__ Settings</button>
+      </nav>
+      <div class="nright">
+        <button class="bell" id="bellbtn" title="Notifications">__I_BELL__<span class="dot" id="belldot"></span></button>
+        <div class="bellp" id="bellpanel">
+          <div class="bh">__I_BELL__ Notifications <span class="cnt" id="bellcnt">0</span></div>
+          <div class="blist" id="belllist"></div>
+          <div class="bf">Evidence flags from the current pipeline run &middot; screening only, expert review required.</div>
+        </div>
+        <div class="ava"><span class="cir">DR</span><b>DR</b></div>
+      </div>
+    </header>
+
+    <!-- ================= VIEWS ================= -->
+    <div class="views" id="views">
+
+      <!-- ============ VIEW: OVERVIEW (exact reference) ============ -->
+      <section class="view on" id="v-overview">
+
+        <!-- KPI cards -->
+        <section class="kpis">
+          <div class="kpi k1" data-goto="overview">
+            <img class="bg" src="__IMG_K1__" alt=""/>
+            <div class="tint"></div>
+            <span class="ic">__I_MT__</span>
+            <div class="tx">
+              <div class="num">1</div>
+              <div class="lab">Pilot Catchment</div>
+              <div class="sub">Shisper &mdash; Hunza</div>
+            </div>
+            <button class="go">__I_ARR__</button>
+          </div>
+          <div class="kpi k2" data-goto="lake">
+            <img class="bg" src="__IMG_K2__" alt=""/>
+            <div class="tint"></div>
+            <span class="ic">__I_WAVES__</span>
+            <div class="tx">
+              <div class="num">__V_LAKES__</div>
+              <div class="lab">Lakes Monitored</div>
+              <div class="sub">__V_LAKEDELTA__ vs 2020 area</div>
+            </div>
+            <button class="go">__I_ARR__</button>
+          </div>
+          <div class="kpi k3" data-goto="slope">
+            <img class="bg" src="__IMG_K3__" alt=""/>
+            <div class="tint"></div>
+            <span class="ic">__I_WARN__</span>
+            <div class="tx">
+              <div class="num">__V_SLOPES__</div>
+              <div class="lab">High-Risk Slopes</div>
+              <div class="sub">__V_SLOPEAREA__ under review</div>
+            </div>
+            <button class="go">__I_ARR__</button>
+          </div>
+          <div class="kpi k4" data-goto="data">
+            <img class="bg" src="__IMG_K4__" alt=""/>
+            <div class="tint"></div>
+            <span class="ic">__I_SHIELD__</span>
+            <div class="tx">
+              <div class="num">__V_COVER__%</div>
+              <div class="lab">Data Coverage</div>
+              <div class="sub">(Cloud-free)</div>
+            </div>
+            <button class="go">__I_ARR__</button>
+          </div>
+        </section>
+
+        <!-- middle: map + right column -->
+        <section class="mid">
+
+          <div class="map">
+            <div class="mh">
+              <div class="t">__I_PIN__ Study Area &ndash; Shisper, Hunza</div>
+              <div class="segs" role="group" aria-label="Evidence mode">
+                <button class="sg" data-evi="extent">Extent</button>
+                <button class="sg" data-evi="change" data-autosel="1">Change</button>
+              </div>
+              <div class="segs">
+                <button class="sg on" data-mode="sat">Satellite</button>
+                <button class="sg" data-mode="ter">Terrain</button>
+                <button class="sg" data-mode="hyb">Hybrid</button>
+              </div>
+              <button class="sg" data-goto="map" title="Open monitoring map">__I_EXP__</button>
+            </div>
+            <div class="mbody" id="map-ov">
+              <div class="lmc"></div>
+              <div class="mstamp"></div>
+              <div class="zoom">
+                <button class="zb" data-z="in">+</button>
+                <button class="zb" data-z="out">&minus;</button>
+                <button class="zb" data-z="loc">__I_LOC__</button>
+              </div>
+              <div class="hint">Click any pixel &rarr; live prediction</div>
+              <div class="mcoord"></div>
+              <div class="sbar">
+                <div class="bar"></div>
+                <div class="nn"><span>0</span><span></span><span></span><span></span></div>
+              </div>
+              <div class="lgd">
+                <div class="l"><i style="background:#22e0c8"></i> Glacier</div>
+                <div class="l"><i style="background:#2fa8ff"></i> Lake</div>
+                <div class="l"><i style="background:#f5a623"></i> Slope Unit</div>
+                <div class="l"><i style="background:#a855f7"></i> Anomaly</div>
+              </div>
+              <div class="pcard" id="pcard-ov"></div>
+            </div>
+          </div>
+
+          <div class="rc">
+            <div class="pn risk">
+              <div class="ph">__I_BARS__ Risk Overview <a class="lnk" href="#" data-goto="review">View Details &rarr;</a></div>
+              <div class="rbody">
+                <div id="donut-ov" style="flex-shrink:0"></div>
+                <div class="rleg">
+                  <div class="r"><i style="background:#2ecc71"></i> Low <b id="lg-low">69%</b></div>
+                  <div class="r"><i style="background:#f5c518"></i> Moderate <b id="lg-mod">20%</b></div>
+                  <div class="r"><i style="background:#ef4444"></i> High <b id="lg-high">9%</b></div>
+                  <div class="r"><i style="background:#a855f7"></i> Critical <b id="lg-crit">1%</b></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pn als">
+              <div class="ph">__I_BELL__ Recent Alerts <a class="lnk" href="#" id="alerts-all">View All &rarr;</a></div>
+              <div class="alist" id="alist"></div>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- bottom row -->
+        <section class="bot">
+
+          <div class="pn">
+            <div class="ph2">__I_BARS__ Analytics Overview <a class="lnk" href="#" data-goto="analytics">View Report &rarr;</a></div>
+            <div class="chartbox">
+              <div class="cleg">
+                <span><i style="background:#2fa8ff"></i>IsolationForest</span>
+                <span><i style="background:#22e0c8"></i>Autoencoder</span>
+                <span><i style="background:#ff6ec7"></i>Deep CNN</span>
+              </div>
+              <div id="ovchart" style="flex:1;min-height:0"></div>
+            </div>
+          </div>
+
+          <div class="pn">
+            <div class="ph2">__I_GRID__ Key Metrics</div>
+            <div class="tiles">
+              <div class="tl">
+                <span class="ti" style="background:rgba(47,168,255,.18)">__I_TARGET__</span>
+                <div><div class="num">__V_SPEAR__</div><div class="lb">Spearman &rho;</div></div>
+              </div>
+              <div class="tl">
+                <span class="ti" style="background:rgba(47,168,255,.18)">__I_BARS__</span>
+                <div><div class="num">__V_JACC__</div><div class="lb">Top-1% Jaccard</div></div>
+              </div>
+              <div class="tl">
+                <span class="ti" style="background:rgba(46,204,113,.18)">__I_CHECK__</span>
+                <div><div class="num">__V_PARAMS__</div><div class="lb">DL Parameters (2 nets)</div></div>
+              </div>
+              <div class="tl">
+                <span class="ti" style="background:rgba(47,168,255,.18)">__I_REFRESH__</span>
+                <div><div class="num">__V_REVIEW__</div><div class="lb">Review Objects</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pn">
+            <div class="ph2">__I_DB__ Data Sources <a class="lnk" href="#" data-goto="data">View All &rarr;</a></div>
+            <div class="srcs">
+              <div class="sr" data-goto="data">__I_SAT__ Sentinel-1 (SAR) <span class="st"><i></i>Active</span></div>
+              <div class="sr" data-goto="data">__I_SAT__ Sentinel-2 (Optical) <span class="st"><i></i>Active</span></div>
+              <div class="sr" data-goto="data">__I_MT__ GLO30 DEM <span class="st"><i></i>Active</span></div>
+              <div class="sr" data-goto="data">__I_DB__ ERA5 Climate Data <span class="st"><i></i>Active</span></div>
+            </div>
+          </div>
+
+          <div class="pn">
+            <div class="ph2">__I_FLASH__ Quick Actions</div>
+            <div class="qas">
+              <button class="qa" id="qa-run">__I_PLAY__ Run Prediction <span class="ar">&rarr;</span></button>
+              <button class="qa" data-goto="reports">__I_DOC__ View Reports <span class="ar">&rarr;</span></button>
+              <button class="qa" id="qa-export">__I_DOWN__ Export Data <span class="ar">&rarr;</span></button>
+            </div>
+          </div>
+
+        </section>
+      </section>
+
+<!--__VIEWS__-->

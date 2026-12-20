@@ -1,0 +1,3 @@
+year,sensor,acquisition_date,cloud_pct,product_id,quality_flag
+2020,Sentinel-2 L2A,2020-08-23,0.286,20200823T054639_20200823T055618_T43SDA,"cloud OK; late-summer (post-peak-melt); NOT season-matched with 2022"
+2022,Sentinel-2 L2A,2022-07-04,0.489,20220704T054649_20220704T055606_T43SDA,"cloud OK; early-summer (peak-melt); NOT season-matched with 2020"

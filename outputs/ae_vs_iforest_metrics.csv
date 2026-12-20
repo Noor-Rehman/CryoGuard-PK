@@ -1,0 +1,8 @@
+metric,value
+spearman_rho,0.2823
+spearman_p,0.0
+top1pct_jaccard,0.0154
+urgent_jaccard,0.0154
+train_patches,8000
+epochs,15
+params,97592

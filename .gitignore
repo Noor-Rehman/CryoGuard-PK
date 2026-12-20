@@ -1,0 +1,27 @@
+# ---------------------------------------------------------------------------
+# CryoGuard-PK — large data is NOT pushed to GitHub (regenerate with scripts).
+# Raw Sentinel-1/2 archives, DEM stacks, intermediate grids and caches live
+# under data/ and total ~1 GB (GitHub hard limit is 100 MB per file).
+# ---------------------------------------------------------------------------
+data/raw/
+data/processed/_s2cache/
+data/processed/*.npz
+data/processed/*.npy
+data/processed/*.tif
+data/processed/*.zip
+*.tif
+*.zip
+
+# dev-only screenshot artifacts of the dashboard
+outputs/dashboard/_*.png
+
+# python / notebooks
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# os / editor
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

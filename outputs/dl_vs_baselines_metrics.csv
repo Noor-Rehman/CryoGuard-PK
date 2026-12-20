@@ -1,0 +1,9 @@
+metric,value
+spearman_dl_if,0.3229
+spearman_dl_ae,0.3025
+top1pct_jaccard_dl_if,0.0519
+urgent_jaccard_dl_if,0.0519
+params,17693
+train_cells,8000
+epochs,15
+patch,16

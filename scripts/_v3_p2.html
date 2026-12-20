@@ -1,0 +1,478 @@
+<!-- ============ VIEW: MONITORING MAP ============ -->
+      <section class="view" id="v-map">
+        <div class="vhead">
+          <div>
+            <div class="vh-t">__I_PIN__ Monitoring Map &ndash; Shisper, Hunza</div>
+            <div class="vh-s">Study area 36.3904&ndash;36.4722&deg;N &middot; 74.4423&ndash;74.7908&deg;E &middot; Sentinel-2 10 m + evidence overlays &middot; click any pixel for a live prediction</div>
+          </div>
+          <div class="vh-a">
+            <button class="btn" data-goto="review">__I_STAR__ Risk Review &rarr;</button>
+          </div>
+        </div>
+
+        <!-- ============ TEMPORAL SIMULATION ============ -->
+        <div class="simpn">
+          <div class="simbar">
+            <span class="simt">__I_PLAY__ Temporal Simulation</span>
+            <select id="sim-year" class="simsel" title="playback scope: year">
+              <option value="all">2020&ndash;2026</option>
+            </select>
+            <select id="sim-month" class="simsel" title="month of the playback timeline">
+              <option value="0">All months</option>
+              <option value="1">Jan</option>
+              <option value="2">Feb</option>
+              <option value="3">Mar</option>
+              <option value="4">Apr</option>
+              <option value="5">May</option>
+              <option value="6">Jun</option>
+              <option value="7">Jul</option>
+              <option value="8">Aug</option>
+              <option value="9">Sep</option>
+              <option value="10">Oct</option>
+              <option value="11">Nov</option>
+              <option value="12">Dec</option>
+            </select>
+            <span class="simbtns">
+              <button class="btn" id="sim-prev" title="previous month">&laquo; Prev</button>
+              <button class="btn pri" id="sim-play" title="play / pause the timeline">Play</button>
+              <button class="btn" id="sim-next" title="next month">Next &raquo;</button>
+            </span>
+            <span class="simclim" id="sim-clim" title="83 monthly steps 2020-01 &rarr; 2026-11 (ERA5) - click a bar to jump"></span>
+            <span class="simfilters" id="sim-filters">
+              <button class="chip on" data-simov="lake">Lakes</button>
+              <button class="chip on" data-simov="slope">Slopes</button>
+              <button class="chip on" data-simov="glacier">Ice &amp; Snow</button>
+            </span>
+          </div>
+          <div class="simrow2">
+            <span class="simread" id="sim-read"></span>
+            <span class="simnote">Playback steps through <b>83 real calendar months</b> (ERA5 daily &rarr; monthly, 2020-01 &rarr; 2026-11) and cross-fades <b>7 annual Sentinel-2 epochs</b> (2020-08-23 &rarr; 2026-08-17, season-matched &plusmn;10 d) as a time-lapse &middot; screening evidence, not a forecast</span>
+          </div>
+        </div>
+
+        <div class="map" style="flex:1">
+          <div class="mh">
+            <div class="t">__I_MAP__ Evidence Layers</div>
+            <div class="segs" role="group" aria-label="Evidence mode">
+              <button class="sg" data-evi="extent">Extent</button>
+              <button class="sg" data-evi="change" data-autosel="1">Change</button>
+            </div>
+            <div class="segs" style="margin-left:auto">
+              <button class="sg on" data-mode="sat">Satellite</button>
+              <button class="sg" data-mode="ter">Terrain</button>
+              <button class="sg" data-mode="hyb">Hybrid</button>
+            </div>
+          </div>
+
+          <div class="mbody" id="map-full">
+            <div class="lmc"></div>
+            <div class="mstamp"></div>
+            <div class="zoom">
+              <button class="zb" data-z="in">+</button>
+              <button class="zb" data-z="out">&minus;</button>
+              <button class="zb" data-z="loc">__I_LOC__</button>
+            </div>
+            <div class="lyrs">
+              <div class="lyr" data-ov="glacier"><i style="background:#22e0c8"></i> Ice &amp; Snow</div>
+              <div class="lyr" data-ov="lake"><i style="background:#2fa8ff"></i> Lake</div>
+              <div class="lyr" data-ov="slope"><i style="background:#f5a623"></i> Slope unit</div>
+              <div class="lyr off" data-ov="anomaly"><i style="background:#a855f7"></i> Anomaly (cat &ge;3)</div>
+            </div>
+            <div class="hint">Click any pixel &rarr; live prediction &middot; drag to pan &middot; wheel to zoom</div>
+            <div class="mcoord"></div>
+            <div class="sbar">
+              <div class="bar"></div>
+              <div class="nn"><span>0</span><span></span><span></span><span></span></div>
+            </div>
+            <div class="pcard" id="pcard-full"></div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_PIN__</span>
+            <div><div class="num">36.4722&deg;N</div><div class="lb">Top-Left corner &middot; 74.4423&deg;E</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_PIN__</span>
+            <div><div class="num">36.4685&deg;N</div><div class="lb">Top-Right corner &middot; 74.7816&deg;E</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_PIN__</span>
+            <div><div class="num">36.3904&deg;N</div><div class="lb">Bottom-Left corner &middot; 74.4520&deg;E</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_PIN__</span>
+            <div><div class="num">36.3907&deg;N</div><div class="lb">Bottom-Right corner &middot; 74.7908&deg;E</div></div></div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: LAKE CHANGE ============ -->
+      <section class="view" id="v-lake">
+        <div class="vhead">
+          <div>
+            <div class="vh-t">__I_WAVES__ Lake Change &ndash; Optical Track</div>
+            <div class="vh-s">Sentinel-2 L2A &middot; NDSI/NDWI water mapping &middot; 7 annual clear-sky epochs 2020-08-23 &rarr; 2026-08-17 (season-matched)</div>
+          </div>
+          <div class="vh-a">
+            <button class="btn" id="exp-lake">__I_DOWN__ Lake inventory CSV</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_WAVES__</span>
+            <div><div class="num">20</div><div class="lb">Lakes in 2026 epoch</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_TARGET__</span>
+            <div><div class="num">0.852 km&sup2;</div><div class="lb">Lake area 2020</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_TARGET__</span>
+            <div><div class="num">0.915 km&sup2;</div><div class="lb">Lake area 2026</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(245,166,35,.18)">__I_WARN__</span>
+            <div><div class="num" style="color:#22e0c8">+7.3%</div><div class="dl" style="color:#9fb4cc">net area change 2020&rarr;2026</div></div></div>
+        </div>
+
+        <div class="g2">
+          <div class="pn">
+            <div class="ph2">__I_BARS__ Lake Area by Epoch <a class="lnk" href="#" data-goto="reports">Method &rarr;</a></div>
+            <div class="pbody"><div id="c-lake" style="flex:1;min-height:0"></div>
+              <div class="srcnote">Bars = mask-derived water area (10 m pixels). Change = (2022-2020)/2020. Same-year seasonal timing differs &ndash; interpret as screening evidence, not a closed water balance.</div>
+            </div>
+          </div>
+          <div class="pn">
+            <div class="ph2">__I_GRID__ Lake Inventory <span class="lnk" id="lakecnt" style="margin-left:auto"></span></div>
+            <div class="pbody" style="padding:0 0 4px">
+              <div class="tblwrap" id="tbl-lake"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: SLOPE & ICE ============ -->
+      <section class="view" id="v-slope">
+        <div class="vhead">
+          <div>
+            <div class="vh-t">__I_MT__ Slope & Ice &ndash; Radar Track</div>
+            <div class="vh-s">Sentinel-1 GRD backscatter change (dVV/dVH) + terrain context &middot; screening only, no displacement retrieval</div>
+          </div>
+          <div class="vh-a">
+            <button class="btn" id="exp-slope">__I_DOWN__ Hotspot CSV</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><span class="si" style="background:rgba(245,166,35,.18)">__I_WARN__</span>
+            <div><div class="num">25</div><div class="lb">Slope candidates</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(245,166,35,.18)">__I_MT__</span>
+            <div><div class="num">26.49 km&sup2;</div><div class="lb">Core hotspot area</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_BARS__</span>
+            <div><div class="num" style="color:#5fa4ff">-3.04 dB</div><div class="lb">Mean &Delta;VV inside core</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_CLOUD__</span>
+            <div><div class="num">46,092</div><div class="lb">Snow-flagged px excluded</div></div></div>
+        </div>
+
+        <div class="g2">
+          <div class="pn">
+            <div class="ph2">__I_BARS__ Top Slope Units by Area <a class="lnk" href="#" data-goto="map">Locate on Map &rarr;</a></div>
+            <div class="pbody"><div id="c-slope" style="flex:1;min-height:0"></div>
+              <div class="srcnote">dVV = co-polarised backscatter change 2020&rarr;2022 (GRD, radiometrically normalised). Steeper units with strong |dVV| shifts rank first for expert review.</div>
+            </div>
+          </div>
+          <div class="pn">
+            <div class="ph2">__I_GRID__ Slope Hotspot Ranking <span class="lnk" id="hotcnt" style="margin-left:auto"></span></div>
+            <div class="pbody" style="padding:0 0 4px">
+              <div class="tblwrap" id="tbl-slope"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: RISK REVIEW ============ -->
+      <section class="view" id="v-review">
+        <div class="vhead">
+          <div>
+            <div class="vh-t">__I_STAR__ Risk Review &ndash; Evidence-Ranked Objects</div>
+            <div class="vh-s">Connected components with category &ge; Elevated, &ge; 50 px &middot; ranked by peak anomaly score &middot; not an official hazard level</div>
+          </div>
+          <div class="vh-a">
+            <div class="srch">__I_TARGET__<input id="rev-q" placeholder="search lat / lon / score"/></div>
+            <div class="chips" id="rev-chips">
+              <button class="chip on" data-cat="0">All</button>
+              <button class="chip" data-cat="4">Urgent</button>
+              <button class="chip" data-cat="3">Elevated</button>
+            </div>
+            <button class="btn pri" id="exp-review">__I_DOWN__ Export CSV</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><span class="si" style="background:rgba(168,85,247,.2)">__I_STAR__</span>
+            <div><div class="num">728</div><div class="lb">Review objects</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(239,68,68,.18)">__I_WARN__</span>
+            <div><div class="num" style="color:#ff8282">28,684 px</div><div class="lb">Urgent (top 1%)</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_TARGET__</span>
+            <div><div class="num">9.37 km&sup2;</div><div class="dl" style="color:#9fc0ea">top-40 object area</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(46,204,113,.18)">__I_CHECK__</span>
+            <div><div class="num" id="rev-shown">728</div><div class="lb">rows in view</div></div></div>
+        </div>
+
+        <div class="pn" style="flex:1">
+          <div class="ph">__I_GRID__ Object Ranking <span class="lnk" style="margin-left:auto">click a row &rarr; locate on monitoring map</span></div>
+          <div class="pbody" style="padding:0 0 4px">
+            <div class="tblwrap" id="tbl-review"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: ANALYTICS ============ -->
+      <section class="view" id="v-analytics">
+        <div class="vhead">
+          <div>
+            <div class="vh-t">__I_BARS__ Analytics &ndash; Model Behaviour</div>
+            <div class="vh-s">Uncalibrated anomaly scores &middot; IsolationForest, CNN autoencoder, deep CNN (live in-browser), ensemble &mdash; distributions, agreement, category mass</div>
+          </div>
+          <div class="vh-a">
+            <button class="btn" id="exp-analytics">__I_DOWN__ Sample CSV</button>
+            <button class="btn pri" data-run="1">__I_PLAY__ Re-run Prediction</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_TARGET__</span>
+            <div><div class="num">0.2823</div><div class="lb">Spearman &rho; (IF vs AE)</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(245,166,35,.18)">__I_BARS__</span>
+            <div><div class="num" style="color:#f5c518">0.0154</div><div class="dl" style="color:#ff8282">top-1% Jaccard &middot; low agreement</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(255,110,199,.18)">__I_CHECK__</span>
+            <div><div class="num" style="color:#ff6ec7">17,693</div><div class="lb">Deep CNN params &middot; live forward pass</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_GRID__</span>
+            <div><div class="num">2,868,334</div><div class="lb">valid pixels scored</div></div></div>
+        </div>
+
+        <div class="g2e">
+          <div class="pn">
+            <div class="ph2">__I_BARS__ Score Distributions <span class="lnk" style="margin-left:auto" id="hist-src">current thresholds</span></div>
+            <div class="pbody"><div id="c-hist" style="flex:1;min-height:0"></div>
+              <div class="cleg" style="margin:0">
+                <span><i style="background:#2fa8ff"></i>IsolationForest</span>
+                <span><i style="background:#22e0c8"></i>Autoencoder</span>
+                <span><i style="background:#ff6ec7"></i>Deep CNN</span>
+                <span><i style="background:#f5a623"></i>Ensemble</span>
+                <span><i style="background:#a855f7"></i>thresholds</span>
+              </div>
+            </div>
+          </div>
+          <div class="pn">
+            <div class="ph2">__I_TARGET__ IF vs AE Agreement <span class="lnk" style="margin-left:auto">1,500 seeded samples</span></div>
+            <div class="pbody"><div id="c-scatter" style="flex:1;min-height:0"></div>
+              <div class="cleg" style="margin:0">
+                <span><i style="background:#2ecc71"></i>Baseline</span>
+                <span><i style="background:#f5c518"></i>Watch</span>
+                <span><i style="background:#ef4444"></i>Elevated</span>
+                <span><i style="background:#a855f7"></i>Urgent</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: DATA CATALOG ============ -->
+      <section class="view" id="v-data">
+        <div class="vhead">
+          <div>
+            <div class="vh-t">__I_DB__ Data Catalog & Provenance</div>
+            <div class="vh-s">Every input used by the pipeline with CRS, resolution, size and quality flags &middot; offline manifest</div>
+          </div>
+          <div class="vh-a">
+            <button class="btn" id="exp-manifest">__I_DOWN__ Manifest CSV</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_DB__</span>
+            <div><div class="num">8</div><div class="lb">catalogued files</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(46,204,113,.18)">__I_CHECK__</span>
+            <div><div class="num" style="color:#6ee7a0">8 / 8 OK</div><div class="lb">ingest status</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_SAT__</span>
+            <div><div class="num">83</div><div class="lb">months &middot; 2020-01 &rarr; 2026-11</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_CLOUD__</span>
+            <div><div class="num" style="color:#6ee7a0">daily</div><div class="lb">ERA5 native &middot; S2 5 d &middot; S1 1 d</div></div></div>
+        </div>
+
+        <div class="g2">
+          <div class="pn">
+            <div class="ph2">__I_DB__ Input Manifest <span class="lnk" style="margin-left:auto" id="man-cnt"></span></div>
+            <div class="pbody" style="padding:0 0 4px"><div class="tblwrap" id="tbl-manifest"></div></div>
+          </div>
+          <div class="pn">
+            <div class="ph2">__I_SAT__ Scene Dates &amp; Temporal Coverage</div>
+            <div class="pbody" style="padding:0 0 4px">
+              <div class="tblwrap" id="tbl-scenes"></div>
+              <div class="tlbox">
+                <div class="subh">Data frequency &amp; coverage &ndash; 2020 &rarr; 2026</div>
+                <div class="mrow">Data frequency <b>ERA5 daily &middot; S2 ~5 d &middot; S1 ~1 d revisit</b></div>
+                <div class="mrow">Presented as <b>83 monthly steps + 7 yearly aggregates</b></div>
+                <div class="mrow">Timeline <b id="tl-range">&mdash;</b></div>
+                <div class="mrow">ERA5 coverage <b id="tl-era">&mdash;</b></div>
+                <div class="mrow">Sentinel-2 L2A <b id="tl-s2">&mdash;</b></div>
+                <div class="mrow">Sentinel-1 GRD <b id="tl-s1">&mdash;</b></div>
+                <div class="mrow">Lake geometry <b>7 annual epochs &middot; 2020&ndash;2026 &middot; 12.6 m/px</b></div>
+                <div class="mrow">Playback <b id="tl-play">&mdash;</b></div>
+                <div class="mrow">Sources <b>ERA5 (Open-Meteo) &middot; STAC (Planetary Computer)</b></div>
+                <div class="mrow">Note <b style="color:#f5c518">0.1&deg; context raster &ne; 0.25&deg; point series</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: REPORTS ============ -->
+      <section class="view" id="v-reports">
+        <div class="vhead">
+          <div>
+            <div class="vh-t">__I_DOC__ Reports & Method Notes</div>
+            <div class="vh-s">Model agreement, documented thresholds, climate context and honest caveats of this research prototype</div>
+          </div>
+          <div class="vh-a">
+            <button class="btn" id="exp-review2">__I_DOWN__ Review list CSV</button>
+            <button class="btn pri" id="exp-payload">__I_DOWN__ Full data JSON</button>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="pn">
+            <div class="ph2">__I_TARGET__ Model Agreement & Configuration</div>
+            <div class="pbody">
+              <div class="mrow">Baseline model <b>IsolationForest &middot; 200 trees &middot; 150,000 px</b></div>
+              <div class="mrow">Deep model 1 <b>CNN Autoencoder &middot; 97,592 params</b></div>
+              <div class="mrow">Deep model 2 <b style="color:#ff6ec7">Deep CNN &middot; 17,693 params &middot; 8,000 cells, 15 epochs</b></div>
+              <div class="mrow">Deep CNN inference <b style="color:#ff6ec7">forward pass replayed live in-browser</b></div>
+              <div class="mrow">Ensemble <b>pixel-wise mean(IF, AE, DeepCNN)</b></div>
+              <div class="mrow">Spearman &rho; (IF vs AE) <b id="rp-spear">0.2823</b></div>
+              <div class="mrow">Spearman &rho; (DeepCNN vs IF) <b id="rp-dlspear" style="color:#ff6ec7">__V_DLSPEAR__</b></div>
+              <div class="mrow">Top-1% Jaccard (IF/AE &middot; DeepCNN/IF) <b><span id="rp-jacc">0.0154</span> &middot; <span id="rp-dljacc" style="color:#ff6ec7">__V_DLJACC__</span></b></div>
+              <div class="mrow">Thresholds (IF) <b id="rp-thr">0.234 / 0.387 / 0.683</b></div>
+              <div class="mrow">ERA5 annual (AOI) 2020 &rarr; 2026 <b id="rp-clim">&mdash;</b></div>
+              <div class="srcnote">Scores are anomaly indices (isolation depth, reconstruction MSE) normalised to 0&ndash;1 &mdash; <b>not calibrated failure probabilities</b>. Category labels are research bins, not official hazard levels.</div>
+            </div>
+          </div>
+          <div class="pn">
+            <div class="ph2">__I_WARN__ Caveats & Quality Flags</div>
+            <div class="pbody">
+              <div class="caveats">
+                <div class="cav"><span>__I_WARN__</span><div><b>Annual epochs are season-matched, not simultaneous</b> &mdash; each year is one clear-sky scene near Aug 23 (&plusmn;10 d); residual phenology and cloud gaps (nodata) can bias single-year change.</div></div>
+                <div class="cav"><span>__I_WARN__</span><div><b>S1 GRD backscatter = screening only</b> &mdash; no InSAR displacement, no coherence; speckle and wind over water add noise.</div></div>
+                <div class="cav"><span>__I_WARN__</span><div><b>ERA5 (0.1&deg; &asymp; 11 km) is context only</b> &mdash; too coarse for glacier-basin processes; the timeline's 0.25&deg; series uses a different grid, so the two are not directly comparable. Climate never enters scoring.</div></div>
+                <div class="cav"><span>__I_WARN__</span><div><b>Low IF&harr;AE agreement</b> (&rho;=0.28, Jaccard=0.015) flags genuine model uncertainty &mdash; review lists from either model need expert eyes.</div></div>
+                <div class="cav ok"><span>__I_CHECK__</span><div><b>Transparent thresholds</b> &mdash; score quantiles p70/p90/p99 of the valid area, adjustable live in Settings.</div></div>
+                <div class="cav ok"><span>__I_CHECK__</span><div><b>Deep learning runs in-browser</b> &mdash; the 17,693-param deep CNN forward pass is replayed live on every click (same NumPy math), so scores are recomputed, not looked up.</div></div>
+                <div class="cav ok"><span>__I_CHECK__</span><div><b>Full provenance</b> &mdash; every input file, CRS, resolution and quality flag is in the Data Catalog.</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: SETTINGS ============ -->
+      <section class="view" id="v-settings">
+        <div class="vhead">
+          <div>
+            <div class="vh-t">__I_GEAR__ Settings &ndash; Live Thresholds</div>
+            <div class="vh-s">Move a slider &rarr; category counts, donut, alerts and charts recompute from the real score histograms</div>
+          </div>
+          <div class="vh-a">
+            <button class="btn gho" id="btn-reset2">__I_REFRESH__ Reset to defaults</button>
+          </div>
+        </div>
+
+        <div class="setgrid">
+          <div class="pn">
+            <div class="ph">__I_GEAR__ Anomaly Thresholds
+              <span class="lnk" style="margin-left:auto">score quantiles p70 / p90 / p99</span></div>
+            <div class="pbody">
+              <div class="modelsel" id="modelsel">
+                <button class="chip on" data-model="if">IsolationForest</button>
+                <button class="chip" data-model="ae">Autoencoder</button>
+                <button class="chip" data-model="dl">Deep CNN</button>
+                <button class="chip" data-model="ens">Ensemble</button>
+              </div>
+              <div class="sl">
+                <div class="slh"><i style="background:#f5c518"></i> Watch threshold <b id="val-t1">0.234</b></div>
+                <input type="range" id="sl-t1" min="0.01" max="0.97" step="0.001" value="0.234"/>
+                <div class="sln">Baseline < t1 &middot; Watch &ge; t1</div>
+              </div>
+              <div class="sl">
+                <div class="slh"><i style="background:#ef4444"></i> Elevated threshold <b id="val-t2">0.387</b></div>
+                <input type="range" id="sl-t2" min="0.02" max="0.98" step="0.001" value="0.387"/>
+                <div class="sln">Watch < t2 &middot; Elevated &ge; t2</div>
+              </div>
+              <div class="sl">
+                <div class="slh"><i style="background:#a855f7"></i> Urgent threshold <b id="val-t3">0.683</b></div>
+                <input type="range" id="sl-t3" min="0.05" max="1" step="0.001" value="0.683"/>
+                <div class="sln">Elevated < t3 &middot; Urgent Review &ge; t3</div>
+              </div>
+              <div class="runrow">
+                <button class="btn pri" id="btn-run">__I_PLAY__ Re-run Prediction</button>
+                <button class="btn gho" id="btn-reset">__I_REFRESH__ Reset</button>
+              </div>
+              <div class="srcnote" id="setnote">Thresholds are recomputed live from the embedded 4,096-bin score histograms of all 2,868,334 valid pixels.</div>
+            </div>
+          </div>
+
+          <div class="pn">
+            <div class="ph">__I_GRID__ Category Counts <span class="lnk" style="margin-left:auto" id="cnt-src">exact (pipeline)</span></div>
+            <div class="pbody">
+              <div class="catbar" id="catbar"></div>
+              <div class="cntgrid">
+                <div class="cntc"><i style="width:10px;height:10px;border-radius:50%;background:#2ecc71"></i>
+                  <div><div class="cn" id="cnt-1">2,007,834</div><div class="cl">Baseline</div></div>
+                  <div class="cp" style="color:#2ecc71" id="pct-1">70%</div></div>
+                <div class="cntc"><i style="width:10px;height:10px;border-radius:50%;background:#f5c518"></i>
+                  <div><div class="cn" id="cnt-2">573,666</div><div class="cl">Watch</div></div>
+                  <div class="cp" style="color:#f5c518" id="pct-2">20%</div></div>
+                <div class="cntc"><i style="width:10px;height:10px;border-radius:50%;background:#ef4444"></i>
+                  <div><div class="cn" id="cnt-3">258,150</div><div class="cl">Elevated</div></div>
+                  <div class="cp" style="color:#ef4444" id="pct-3">9%</div></div>
+                <div class="cntc"><i style="width:10px;height:10px;border-radius:50%;background:#a855f7"></i>
+                  <div><div class="cn" id="cnt-4">28,684</div><div class="cl">Urgent Review</div></div>
+                  <div class="cp" style="color:#a855f7" id="pct-4">1%</div></div>
+              </div>
+              <div class="mrow">Active model <b id="mi-name">IsolationForest</b></div>
+              <div class="mrow">Configuration <b id="mi-cfg">n_estimators=200, seed=42</b></div>
+              <div class="mrow">Valid pixels <b id="mi-px">2,868,334</b></div>
+              <div class="mrow">Score range <b>0 &ndash; 1 (uncalibrated)</b></div>
+              <div class="srcnote">Category labels are research bins for evidence triage (Baseline / Watch / Elevated / Urgent Review). They are <b>not</b> official hazard levels and carry no probability of failure.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================= FOOTER ================= -->
+<footer class="foot">
+  <div class="fico">
+    <button data-goto="overview" title="Overview">__I_HOME__</button>
+    <button data-goto="map" title="Monitoring Map">__I_PIN__</button>
+    <button data-goto="analytics" title="Analytics">__I_BARS__</button>
+    <button data-goto="reports" title="Reports">__I_DOC__</button>
+    <button data-goto="settings" title="Settings">__I_GEAR__</button>
+    <button data-goto="data" title="Data Catalog">__I_SAT__</button>
+    <button data-goto="slope" title="Slope & Ice">__I_MT__</button>
+    <button data-goto="lake" title="Lake Change">__I_WAVES__</button>
+    <button data-goto="review" title="Risk Review">__I_WARN__</button>
+    <button data-goto="reports" title="Prototype status">__I_SHIELD__</button>
+    <button data-goto="data" title="Coverage">__I_CLOUD__</button>
+  </div>
+  <div class="fbg" style="background-image:url(__IMG_FOOT__)"></div>
+  <div class="fl">
+    <svg width="26" height="17" viewBox="0 0 26 17">
+      <rect width="26" height="17" rx="2" fill="#01411C"/>
+      <rect width="6.5" height="17" rx="2" fill="#fff"/>
+      <circle cx="16" cy="8.5" r="4.6" fill="#fff"/>
+      <circle cx="17.7" cy="8.5" r="3.7" fill="#01411C"/>
+      <path d="M20.4 6.1l.6 1.5 1.6.1-1.2 1 .4 1.6-1.4-.9-1.4.9.4-1.6-1.2 1 1.6-.1z" fill="#fff"/>
+    </svg>
+    <span class="fdiv"></span>
+    <b>Smarter Insights. Safer Pakistan.</b>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+<script id="cgdata" type="application/json">__DATA__</script>
+<script>__LEAFLET_JS__</script>
+<script>__APP_JS__</script>
+</body>
+</html>
