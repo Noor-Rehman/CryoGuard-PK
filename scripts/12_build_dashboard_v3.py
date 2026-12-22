@@ -110,12 +110,19 @@ def load_values() -> dict:
 
     ae = pd.read_csv(OUTS / "ae_vs_iforest_metrics.csv").set_index("metric")["value"]
     dl = pd.read_csv(OUTS / "dl_vs_baselines_metrics.csv").set_index("metric")["value"]
+    un = pd.read_csv(OUTS / "un_vs_baselines_metrics.csv").set_index("metric")["value"]
     v["spear"] = f"{ae['spearman_rho']:.2f}"
     v["jacc"] = f"{ae['top1pct_jaccard']:.3f}"
     v["dlspear"] = f"{dl['spearman_dl_if']:.4f}"
     v["dljacc"] = f"{dl['top1pct_jaccard_dl_if']:.4f}"
-    # both deep nets: dense CNN autoencoder (step 6) + deep CNN (step 16)
-    v["params"] = f"{(ae['params'] + dl['params']) / 1000:.1f}K"
+    v["unspear"] = f"{un['spearman_un_if']:.4f}"
+    v["unjacc"] = f"{un['top1pct_jaccard_un_if']:.4f}"
+    # three deep nets: dense CNN AE (step 6) + deep CNN (step 16) + ResU-Net (17)
+    v["params"] = f"{(ae['params'] + dl['params'] + un['params']) / 1000:.1f}K"
+    ab = pd.read_csv(OUTS / "ablation_resunet.csv").sort_values("best_val_mse")
+    v["abl"] = " &rarr; ".join(
+        f"{str(r.variant).split(' (')[0]} {float(r.best_val_mse):.5f}"
+        for r in ab.itertuples())
     v["review"] = str(len(pd.read_csv(OUTS / "anomaly_review_list.csv")))
     return v
 
@@ -177,6 +184,9 @@ def main() -> None:
         "__V_JACC__": v["jacc"],
         "__V_DLSPEAR__": v["dlspear"],
         "__V_DLJACC__": v["dljacc"],
+        "__V_UNSPEAR__": v["unspear"],
+        "__V_UNJACC__": v["unjacc"],
+        "__V_ABL__": v["abl"],
         "__V_PARAMS__": v["params"],
         "__V_REVIEW__": v["review"],
     })

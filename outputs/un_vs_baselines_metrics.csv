@@ -1,0 +1,11 @@
+metric,value
+spearman_un_if,0.326
+spearman_un_ae,0.07
+spearman_un_cnn,0.6546
+top1pct_jaccard_un_if,0.0172
+urgent_jaccard_un_if,0.0172
+params,105461
+macs,9658368
+train_cells,8000
+epochs_run,25
+best_val_mse,0.00852

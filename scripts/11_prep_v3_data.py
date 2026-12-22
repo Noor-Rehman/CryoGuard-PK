@@ -97,6 +97,7 @@ def main() -> None:
     an = np.load(PROC / "anomaly.npz", allow_pickle=True)
     ae = np.load(PROC / "anomaly_ae.npz", allow_pickle=True)
     dlz = np.load(PROC / "anomaly_dl.npz", allow_pickle=True)   # step 16 (deep CNN)
+    unz = np.load(PROC / "anomaly_un.npz", allow_pickle=True)   # step 17 (ResU-Net)
     val = an["valid"]
     thr_if = [round(float(v), 6) for v in an["thresholds"]]
 
@@ -111,6 +112,12 @@ def main() -> None:
     ok = ~np.isnan(dl_cell)
     dl8[ok] = np.clip(np.round(dl_cell[ok] * 254), 0, 254).astype(np.uint8)
 
+    # Residual U-Net (step 17) shares the same 1/4-res cell grid
+    un_cell = unz["score"]
+    un8 = np.full(un_cell.shape, 255, np.uint8)
+    oku = ~np.isnan(un_cell)
+    un8[oku] = np.clip(np.round(un_cell[oku] * 254), 0, 254).astype(np.uint8)
+
     h2 = (slice(None, None, 2), slice(None, None, 2))
     payload["grid"] = {
         "w": int(if2d.shape[1]), "h": int(if2d.shape[0]),
@@ -119,14 +126,19 @@ def main() -> None:
         "if": b64_png(if2d[h2]),
         "ae": b64_png(ae2d[h2]),
         "dl": b64_png(dl8),
+        "un": b64_png(un8),
     }
 
-    # deep CNN score on the full-res valid basis (cell score -> every pixel)
+    # deep CNN + ResU-Net scores on the full-res valid basis (cell -> pixels)
     FSTEP = 4
     dl_full = np.repeat(np.repeat(dl_cell, FSTEP, 0), FSTEP, 1
                         )[:val.shape[0], :val.shape[1]]
     flat_dl = dl_full[val].astype(np.float32)
     assert not np.isnan(flat_dl).any(), "valid px without a deep-CNN cell"
+    un_full = np.repeat(np.repeat(un_cell, FSTEP, 0), FSTEP, 1
+                        )[:val.shape[0], :val.shape[1]]
+    flat_un = un_full[val].astype(np.float32)
+    assert not np.isnan(flat_un).any(), "valid px without a ResU-Net cell"
 
     # exact category counts (defaults)
     cat_if = an["category"]
@@ -140,9 +152,15 @@ def main() -> None:
     cat_dl = np.digitize(flat_dl, thr_dl) + 1
     counts_dl = [int((cat_dl == c).sum()) for c in range(1, 5)]
 
-    # ensemble (mean of IF + AE + deep-CNN scores, valid pixels)
+    # Residual U-Net: thresholds / histogram / counts (same pixel basis)
+    thr_un = [round(float(v), 6) for v in np.percentile(flat_un, [70, 90, 99])]
+    hist_un, _ = np.histogram(flat_un, bins=BINS, range=(0, 1))
+    cat_un = np.digitize(flat_un, thr_un) + 1
+    counts_un = [int((cat_un == c).sum()) for c in range(1, 5)]
+
+    # ensemble (pixel-wise mean of IF + AE + deep-CNN + ResU-Net scores)
     ens = np.zeros(int(val.sum()), np.float32)
-    ens[:] = (an["score"] + ae["score"][val] + flat_dl) / 3
+    ens[:] = (an["score"] + ae["score"][val] + flat_dl + flat_un) / 4
     thr_ae = [round(float(v), 6) for v in np.percentile(ae["score"][val], [70, 90, 99])]
     thr_ens = [round(float(v), 6) for v in np.percentile(ens, [70, 90, 99])]
 
@@ -154,6 +172,8 @@ def main() -> None:
 
     wjson = json.loads(
         (PROC / "deep_cnn_weights.json").read_text(encoding="utf-8"))
+    unwjson = json.loads(
+        (PROC / "resunet_weights.json").read_text(encoding="utf-8"))
 
     payload["models"] = {
         "if": {
@@ -187,9 +207,24 @@ def main() -> None:
             "hist": hist_dl.astype(int).tolist(),
             "weights": wjson,
         },
+        "un": {
+            "name": "Residual U-Net (live)",
+            "params": "residual U-Net AE, 16x16 cells (640 m), BatchNorm + "
+                      "skip connections + dropout, AdamW, 25 epochs, "
+                      "MSE score, forward pass replayed in-browser",
+            "params_n": int(unwjson["params_n"]),
+            "train_cells": 8000,
+            "epochs": 25,
+            "patch": int(unwjson["patch"]),
+            "macs": int(unwjson["macs"]),
+            "thresholds": thr_un,
+            "counts": counts_un,
+            "hist": hist_un.astype(int).tolist(),
+            "weights": unwjson,
+        },
         "ens": {
             "name": "Ensemble (mean)",
-            "params": "pixel-wise mean of IF score, AE score and deep-CNN score",
+            "params": "pixel-wise mean of IF, AE, deep-CNN and ResU-Net scores",
             "thresholds": thr_ens,
             "counts": counts_ens,
             "hist": hist_ens.astype(int).tolist(),
@@ -281,6 +316,7 @@ def main() -> None:
         "if": np.round(flat_if[idx], 4).tolist(),
         "ae": np.round(flat_ae[idx], 4).tolist(),
         "dl": np.round(flat_dl[idx], 4).tolist(),
+        "un": np.round(flat_un[idx], 4).tolist(),
         "ens": np.round(flat_en[idx], 4).tolist(),
         "cat": flat_cat[idx].astype(int).tolist(),
     }
@@ -303,6 +339,16 @@ def main() -> None:
         for r in dlm.itertuples()
         if str(r.metric) in ("spearman_dl_if", "spearman_dl_ae",
                              "top1pct_jaccard_dl_if", "urgent_jaccard_dl_if")})
+    unm = pd.read_csv(OUT / "un_vs_baselines_metrics.csv")
+    payload["metrics"].update({
+        "un_" + str(r.metric): float(r.value)
+        for r in unm.itertuples()
+        if str(r.metric) in ("spearman_un_if", "spearman_un_ae",
+                             "top1pct_jaccard_un_if", "urgent_jaccard_un_if")})
+    # parallel & distributed computing benchmark results (step 18)
+    perf_file = OUT / "perf" / "perf_summary.json"
+    if perf_file.exists():
+        payload["perf"] = json.loads(perf_file.read_text(encoding="utf-8"))
     t2 = Transformer.from_crs("EPSG:32643", "EPSG:4326", always_xy=True)
     rev = pd.read_csv(OUT / "anomaly_review_list.csv")
     recs = json.loads(rev.to_json(orient="records"))
@@ -391,6 +437,7 @@ def main() -> None:
     print(f"[IF ] thresholds {thr_if} counts {counts_if}")
     print(f"[AE ] thresholds {thr_ae} counts {counts_ae}")
     print(f"[DL ] thresholds {thr_dl} counts {counts_dl}")
+    print(f"[UN ] thresholds {thr_un} counts {counts_un}")
     print(f"[ENS] thresholds {thr_ens} counts {payload['models']['ens']['counts']}")
     print(f"[OBJ] {len(rows_out)} objects, top40={payload['objects']['top40']} km2")
 

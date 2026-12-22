@@ -45,8 +45,9 @@ CG.ovHist = function (host) {
   if (!host) return;
   var W = 340, H = 104, L = 26, R = 6, T = 5, B = 16;
   var n = 64;
-  var sIf = groups(D.models.if.hist, n), sAe = groups(D.models.ae.hist, n);
-  var max = Math.max.apply(null, sIf.concat(sAe));
+  var sIf = groups(D.models.if.hist, n), sAe = groups(D.models.ae.hist, n),
+      sDl = groups(D.models.dl.hist, n), sUn = groups(D.models.un.hist, n);
+  var max = Math.max.apply(null, sIf.concat(sAe).concat(sDl).concat(sUn));
   var X = function (i) { return L + i * (W - L - R) / (n - 1); };
   var Y = function (v) { return H - B - Math.sqrt(v / max) * (H - T - B); };
   var grid = '';
@@ -71,6 +72,8 @@ CG.ovHist = function (host) {
     '<path d="' + linePath(sIf, X, Y) + '" fill="none" stroke="#2fa8ff" stroke-width="2"/>' +
     '<path d="' + linePath(sAe, X, Y) + '" fill="none" stroke="#22e0c8" stroke-width="1.8" ' +
     'stroke-dasharray="5 4"/>' +
+    '<path d="' + linePath(sDl, X, Y) + '" fill="none" stroke="#ff6ec7" stroke-width="1.4"/>' +
+    '<path d="' + linePath(sUn, X, Y) + '" fill="none" stroke="#a78bfa" stroke-width="1.4"/>' +
     '<text x="' + (W - R) + '" y="' + (T + 8) + '" font-size="7.5" fill="#6d93c7" ' +
     'text-anchor="end">score &rarr; &middot; sqrt density</text></svg>';
 };
@@ -81,8 +84,9 @@ CG.hist = function (host) {
   var W = 470, H = 232, L = 46, R = 10, T = 10, B = 30;
   var n = 128;
   var sIf = groups(D.models.if.hist, n), sAe = groups(D.models.ae.hist, n),
-      sDl = groups(D.models.dl.hist, n), sEn = groups(D.models.ens.hist, n);
-  var max = Math.max.apply(null, sIf.concat(sAe).concat(sDl).concat(sEn));
+      sDl = groups(D.models.dl.hist, n), sUn = groups(D.models.un.hist, n),
+      sEn = groups(D.models.ens.hist, n);
+  var max = Math.max.apply(null, sIf.concat(sAe).concat(sDl).concat(sUn).concat(sEn));
   var X = function (i) { return L + i * (W - L - R) / (n - 1); };
   var Y = function (v) { return H - B - Math.sqrt(v / max) * (H - T - B); };
   var g = '';
@@ -110,6 +114,7 @@ CG.hist = function (host) {
     '<path d="' + linePath(sIf, X, Y) + '" fill="none" stroke="#2fa8ff" stroke-width="2.1"/>' +
     '<path d="' + linePath(sAe, X, Y) + '" fill="none" stroke="#22e0c8" stroke-width="1.9"/>' +
     '<path d="' + linePath(sDl, X, Y) + '" fill="none" stroke="#ff6ec7" stroke-width="1.7"/>' +
+    '<path d="' + linePath(sUn, X, Y) + '" fill="none" stroke="#a78bfa" stroke-width="1.7"/>' +
     '<path d="' + linePath(sEn, X, Y) + '" fill="none" stroke="#f5a623" stroke-width="1.7" ' +
     'stroke-dasharray="6 4"/>' +
     '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 4) + '" font-size="9" fill="#8fb3e0" ' +
@@ -236,6 +241,120 @@ CG.slope = function (host) {
   host.innerHTML = svgEl(W, H) + s;
 };
 
+/* ---------------- performance view (PDC benchmark, step 18) ------------- */
+var PMODE = {
+  blas: { c: '#4ea1ff', n: 'BLAS threads' },
+  threads: { c: '#48bb78', n: 'thread pool' },
+  processes: { c: '#ed8936', n: 'process pool' },
+  numba: { c: '#b794f4', n: 'Numba prange' },
+  opencl: { c: '#fc8181', n: 'OpenCL iGPU' }
+};
+CG.perfStats = function () {
+  var P = D.perf; if (!P) return;
+  var s = P.results.strong || [];
+  if (s.length) {
+    var best = s.reduce(function (a, b) { return b.t_mean < a.t_mean ? b : a; });
+    var top = s.reduce(function (a, b) {
+      return (b.speedup_ref || 0) > (a.speedup_ref || 0) ? b : a; });
+    var e1 = $('#pf-speed'); if (e1) e1.textContent = f(top.speedup_ref, 2) + '\u00d7';
+    var e2 = $('#pf-mode');
+    if (e2) e2.textContent = (PMODE[best.mode] ? PMODE[best.mode].n : best.mode) +
+      ' p=' + best.p;
+    var e2b = $('#pf-mode-lb');
+    if (e2b) e2b.textContent = 'fastest configuration \u00b7 T_p = ' +
+      f(best.t_mean, 2) + ' s (parallel wall time)';
+    var e5 = $('#pf-cnt');
+    if (e5) e5.textContent = nf(s.length) + ' rows \u00b7 ' +
+      ((P.machine && P.machine.cpu_count_logical) || '?') + ' logical CPUs \u00b7 N=' +
+      (P.config ? P.config.n_patches_strong : '?') + ' patches';
+  }
+  var rt = P.best && P.best.resunet;
+  var e3 = $('#pf-serial');
+  if (e3 && rt) e3.textContent = f(rt.serial_t, 2) + ' s';
+  var g = P.cpu_vs_gpu && (P.cpu_vs_gpu.resunet || P.cpu_vs_gpu.deepcnn);
+  var e4 = $('#pf-gpu');
+  if (e4 && g) e4.textContent = f(g.gpu_vs_cpu_serial, 2) + '\u00d7';
+  var lg = $('#pf-leg');
+  if (lg) lg.innerHTML = Object.keys(PMODE).map(function (k) {
+    return '<span><i style="background:' + PMODE[k].c + '"></i>' + PMODE[k].n + '</span>';
+  }).join('') + '<span><i style="background:#a0aec0"></i>ideal S_p = p</span>';
+};
+CG.perfSpeed = function (host) {
+  if (!host || !D.perf) return;
+  var W = 470, H = 232, L = 40, R = 10, T = 10, B = 30;
+  var rows = (D.perf.results.strong || []).filter(function (r) {
+    return r.model === 'resunet' && r.speedup_ref === r.speedup_ref; });
+  if (!rows.length) { host.innerHTML = ''; return; }
+  var ps = rows.map(function (r) { return r.p; });
+  var maxP = Math.max.apply(null, ps);
+  var maxS = Math.max.apply(null, rows.map(function (r) { return r.speedup_ref; }));
+  var top = Math.max(maxP, Math.ceil(maxS)) + 1;
+  var X = function (p) { return L + (p / top) * (W - L - R); };
+  var Y = function (s) { return H - B - (s / top) * (H - T - B); };
+  var g = '';
+  [0, 0.25, 0.5, 0.75, 1].forEach(function (q) {
+    var s = top * q, y = Y(s);
+    g += '<line x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y +
+      '" stroke="rgba(255,255,255,.07)"/>' +
+      '<text x="' + (L - 5) + '" y="' + (y + 3) + '" font-size="8.5" fill="#6d93c7" ' +
+      'text-anchor="end">' + f(s, 1) + '</text>';
+    var x = X(s);
+    g += '<text x="' + x + '" y="' + (H - B + 14) + '" font-size="8.5" fill="#6d93c7" ' +
+      'text-anchor="middle">' + f(s, 0) + '</text>';
+  });
+  /* ideal line */
+  g += '<line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(top) + '" y2="' + Y(top) +
+    '" stroke="#a0aec0" stroke-width="1.3" stroke-dasharray="5 4"/>';
+  Object.keys(PMODE).forEach(function (m) {
+    var pts = rows.filter(function (r) { return r.mode === m; })
+      .sort(function (a, b) { return a.p - b.p; });
+    if (!pts.length) return;
+    var d = pts.map(function (r, i) {
+      return (i ? 'L' : 'M') + X(r.p).toFixed(1) + ' ' + Y(r.speedup_ref).toFixed(1);
+    }).join(' ');
+    if (pts.length > 1)
+      g += '<path d="' + d + '" fill="none" stroke="' + PMODE[m].c +
+        '" stroke-width="1.9"/>';
+    pts.forEach(function (r) {
+      g += '<circle cx="' + X(r.p).toFixed(1) + '" cy="' + Y(r.speedup_ref).toFixed(1) +
+        '" r="3" fill="' + PMODE[m].c + '"/>';
+      if (r.mode === 'opencl' || r.p === top - 1)
+        g += '<text x="' + (X(r.p) + 5).toFixed(1) + '" y="' +
+          (Y(r.speedup_ref) - 4).toFixed(1) + '" font-size="8.5" font-weight="700" ' +
+          'fill="' + PMODE[m].c + '">' + f(r.speedup_ref, 1) + '\u00d7</text>';
+    });
+  });
+  g += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 4) + '" font-size="9" fill="#8fb3e0" ' +
+    'text-anchor="middle">parallel degree p</text>' +
+    '<text x="10" y="' + ((H - B + T) / 2) + '" font-size="9" fill="#8fb3e0" ' +
+    'text-anchor="middle" transform="rotate(-90 10 ' + ((H - B + T) / 2) + ')">' +
+    'speedup S_p</text>';
+  host.innerHTML = svgEl(W, H) + g;
+};
+CG.perfTable = function (host) {
+  if (!host || !D.perf) return;
+  var s = D.perf.results.strong || [];
+  var rows = s.map(function (r) {
+    return { net: r.model === 'resunet' ? 'ResU-Net' : 'Deep CNN',
+             mode: PMODE[r.mode] ? PMODE[r.mode].n : r.mode, p: r.p,
+             t: r.t_mean, sp: r.speedup_ref, ep: r.speedup_ref / r.p,
+             kf: (r.karp_flatt === '' || r.karp_flatt === undefined) ? null : r.karp_flatt,
+             gm: r.gmac_per_s };
+  });
+  function fx(d) { return function (v) { return v === null || v === undefined ?
+    '\u2014' : f(v, d); }; }
+  renderTable(host, [
+    { k: 'net', t: 'Net' },
+    { k: 'mode', t: 'Mode' },
+    { k: 'p', t: 'p', num: true },
+    { k: 't', t: 'T_p (s)', num: true, f: fx(3) },
+    { k: 'sp', t: 'S_p', num: true, f: function (v) { return f(v, 2) + '\u00d7'; } },
+    { k: 'ep', t: 'E_p', num: true, f: fx(2) },
+    { k: 'kf', t: 'K\u2013F e_p', num: true, f: fx(3) },
+    { k: 'gm', t: 'GMAC/s', num: true, f: fx(2) },
+  ], rows, {});
+};
+
 /* ---------------- render all + static report fields ---------------- */
 function renderCharts() {
   CG.ovHist($('#ovchart'));
@@ -243,6 +362,7 @@ function renderCharts() {
   CG.scatter($('#c-scatter'));
   CG.lake($('#c-lake'));
   CG.slope($('#c-slope'));
+  if (D.perf) { CG.perfStats(); CG.perfSpeed($('#c-perfspeed')); CG.perfTable($('#tbl-perf')); }
   var sp = $('#rp-spear'); if (sp) sp.textContent = f(D.metrics.spearman_rho, 4);
   var jc = $('#rp-jacc'); if (jc) jc.textContent = f(D.metrics.top1pct_jaccard, 4);
   var dsp = $('#rp-dlspear'); if (dsp) dsp.textContent = f(D.metrics.dl_spearman_dl_if, 4);

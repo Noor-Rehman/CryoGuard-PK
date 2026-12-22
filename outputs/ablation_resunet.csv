@@ -1,0 +1,5 @@
+variant,params,best_val_mse
+full (residual + BN + skips + dropout),105461,0.00852
+no skip connections,105461,0.00834
+no BatchNorm,104949,0.00162
+"plain conv AE (no residual, no BN)",104949,0.00223

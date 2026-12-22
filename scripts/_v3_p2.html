@@ -220,7 +220,7 @@
         <div class="vhead">
           <div>
             <div class="vh-t">__I_BARS__ Analytics &ndash; Model Behaviour</div>
-            <div class="vh-s">Uncalibrated anomaly scores &middot; IsolationForest, CNN autoencoder, deep CNN (live in-browser), ensemble &mdash; distributions, agreement, category mass</div>
+            <div class="vh-s">Uncalibrated anomaly scores &middot; IsolationForest, CNN autoencoder, deep CNN + Residual U-Net (live in-browser), ensemble &mdash; distributions, agreement, category mass</div>
           </div>
           <div class="vh-a">
             <button class="btn" id="exp-analytics">__I_DOWN__ Sample CSV</button>
@@ -233,8 +233,8 @@
             <div><div class="num">0.2823</div><div class="lb">Spearman &rho; (IF vs AE)</div></div></div>
           <div class="stat"><span class="si" style="background:rgba(245,166,35,.18)">__I_BARS__</span>
             <div><div class="num" style="color:#f5c518">0.0154</div><div class="dl" style="color:#ff8282">top-1% Jaccard &middot; low agreement</div></div></div>
-          <div class="stat"><span class="si" style="background:rgba(255,110,199,.18)">__I_CHECK__</span>
-            <div><div class="num" style="color:#ff6ec7">17,693</div><div class="lb">Deep CNN params &middot; live forward pass</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(167,139,250,.18)">__I_CHECK__</span>
+            <div><div class="num" style="color:#a78bfa">123,154</div><div class="lb">params in 2 live nets &middot; replayed in-browser</div></div></div>
           <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_GRID__</span>
             <div><div class="num">2,868,334</div><div class="lb">valid pixels scored</div></div></div>
         </div>
@@ -247,6 +247,7 @@
                 <span><i style="background:#2fa8ff"></i>IsolationForest</span>
                 <span><i style="background:#22e0c8"></i>Autoencoder</span>
                 <span><i style="background:#ff6ec7"></i>Deep CNN</span>
+                <span><i style="background:#a78bfa"></i>ResU-Net</span>
                 <span><i style="background:#f5a623"></i>Ensemble</span>
                 <span><i style="background:#a855f7"></i>thresholds</span>
               </div>
@@ -261,6 +262,45 @@
                 <span><i style="background:#ef4444"></i>Elevated</span>
                 <span><i style="background:#a855f7"></i>Urgent</span>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW: PERFORMANCE (PDC) ============ -->
+      <section class="view" id="v-perf">
+        <div class="vhead">
+          <div>
+            <div class="vh-t">__I_FLASH__ Performance &ndash; Parallel &amp; Distributed Computing</div>
+            <div class="vh-s">Real inference workloads (deep CNN 2.62 M + ResU-Net 9.66 M MACs per patch) timed across serial BLAS, thread pool, process pool, Numba <code>prange</code> and OpenCL iGPU &rarr; S_p = T&#8321;/T_p, E_p = S_p/p, Amdahl f and Karp&ndash;Flatt e_p on this machine</div>
+          </div>
+          <div class="vh-a">
+            <button class="btn" id="exp-perf">__I_DOWN__ Scaling CSV</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><span class="si" style="background:rgba(46,204,113,.18)">__I_FLASH__</span>
+            <div><div class="num" id="pf-speed" style="color:#6ee7a0">&mdash;</div><div class="lb">best speedup S_p vs serial</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(47,168,255,.18)">__I_BARS__</span>
+            <div><div class="num" id="pf-mode">&mdash;</div><div class="lb" id="pf-mode-lb">fastest configuration</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(245,166,35,.18)">__I_TARGET__</span>
+            <div><div class="num" id="pf-serial" style="color:#f5a623">&mdash;</div><div class="lb">serial T&#8321; &middot; ResU-Net workload</div></div></div>
+          <div class="stat"><span class="si" style="background:rgba(252,129,129,.18)">__I_GRID__</span>
+            <div><div class="num" id="pf-gpu" style="color:#fc8181">&mdash;</div><div class="lb">OpenCL iGPU vs CPU serial</div></div></div>
+        </div>
+
+        <div class="g2">
+          <div class="pn">
+            <div class="ph2">__I_BARS__ Strong Scaling &ndash; Speedup vs Ideal <span class="lnk" style="margin-left:auto">ResU-Net &middot; S_p vs serial T&#8321;</span></div>
+            <div class="pbody"><div id="c-perfspeed" style="flex:1;min-height:0"></div>
+              <div class="cleg" style="margin:0" id="pf-leg"></div>
+            </div>
+          </div>
+          <div class="pn">
+            <div class="ph2">__I_GRID__ Scaling Table <span class="lnk" style="margin-left:auto" id="pf-cnt"></span></div>
+            <div class="pbody" style="padding:0 0 4px">
+              <div class="tblwrap" id="tbl-perf"></div>
             </div>
           </div>
         </div>
@@ -336,11 +376,14 @@
               <div class="mrow">Baseline model <b>IsolationForest &middot; 200 trees &middot; 150,000 px</b></div>
               <div class="mrow">Deep model 1 <b>CNN Autoencoder &middot; 97,592 params</b></div>
               <div class="mrow">Deep model 2 <b style="color:#ff6ec7">Deep CNN &middot; 17,693 params &middot; 8,000 cells, 15 epochs</b></div>
-              <div class="mrow">Deep CNN inference <b style="color:#ff6ec7">forward pass replayed live in-browser</b></div>
-              <div class="mrow">Ensemble <b>pixel-wise mean(IF, AE, DeepCNN)</b></div>
+              <div class="mrow">Deep model 3 <b style="color:#a78bfa">Residual U-Net &middot; 105,461 params &middot; 8,000 cells, 25 epochs</b></div>
+              <div class="mrow">Live inference <b><span style="color:#ff6ec7">deep CNN forward pass</span> &middot; <span style="color:#a78bfa">ResU-Net (BN + residual + skips)</span> replayed in-browser</b></div>
+              <div class="mrow">Ensemble <b>pixel-wise mean(IF, AE, DeepCNN, ResU-Net)</b></div>
               <div class="mrow">Spearman &rho; (IF vs AE) <b id="rp-spear">0.2823</b></div>
               <div class="mrow">Spearman &rho; (DeepCNN vs IF) <b id="rp-dlspear" style="color:#ff6ec7">__V_DLSPEAR__</b></div>
-              <div class="mrow">Top-1% Jaccard (IF/AE &middot; DeepCNN/IF) <b><span id="rp-jacc">0.0154</span> &middot; <span id="rp-dljacc" style="color:#ff6ec7">__V_DLJACC__</span></b></div>
+              <div class="mrow">Spearman &rho; (ResU-Net vs IF) <b id="rp-unspear" style="color:#a78bfa">__V_UNSPEAR__</b></div>
+              <div class="mrow">ResU-Net ablation &middot; val MSE <b style="color:#a78bfa">__V_ABL__</b></div>
+              <div class="mrow">Top-1% Jaccard (IF/AE &middot; DeepCNN/IF &middot; ResUNet/IF) <b><span id="rp-jacc">0.0154</span> &middot; <span id="rp-dljacc" style="color:#ff6ec7">__V_DLJACC__</span> &middot; <span id="rp-unjacc" style="color:#a78bfa">__V_UNJACC__</span></b></div>
               <div class="mrow">Thresholds (IF) <b id="rp-thr">0.234 / 0.387 / 0.683</b></div>
               <div class="mrow">ERA5 annual (AOI) 2020 &rarr; 2026 <b id="rp-clim">&mdash;</b></div>
               <div class="srcnote">Scores are anomaly indices (isolation depth, reconstruction MSE) normalised to 0&ndash;1 &mdash; <b>not calibrated failure probabilities</b>. Category labels are research bins, not official hazard levels.</div>
@@ -355,7 +398,7 @@
                 <div class="cav"><span>__I_WARN__</span><div><b>ERA5 (0.1&deg; &asymp; 11 km) is context only</b> &mdash; too coarse for glacier-basin processes; the timeline's 0.25&deg; series uses a different grid, so the two are not directly comparable. Climate never enters scoring.</div></div>
                 <div class="cav"><span>__I_WARN__</span><div><b>Low IF&harr;AE agreement</b> (&rho;=0.28, Jaccard=0.015) flags genuine model uncertainty &mdash; review lists from either model need expert eyes.</div></div>
                 <div class="cav ok"><span>__I_CHECK__</span><div><b>Transparent thresholds</b> &mdash; score quantiles p70/p90/p99 of the valid area, adjustable live in Settings.</div></div>
-                <div class="cav ok"><span>__I_CHECK__</span><div><b>Deep learning runs in-browser</b> &mdash; the 17,693-param deep CNN forward pass is replayed live on every click (same NumPy math), so scores are recomputed, not looked up.</div></div>
+                <div class="cav ok"><span>__I_CHECK__</span><div><b>Deep learning runs in-browser</b> &mdash; both deep nets (17,693-param deep CNN and the 105,461-param Residual U-Net with BatchNorm, residual blocks and skip connections) replay their exact forward pass live on every click, so scores are recomputed, not looked up.</div></div>
                 <div class="cav ok"><span>__I_CHECK__</span><div><b>Full provenance</b> &mdash; every input file, CRS, resolution and quality flag is in the Data Catalog.</div></div>
               </div>
             </div>
@@ -384,6 +427,7 @@
                 <button class="chip on" data-model="if">IsolationForest</button>
                 <button class="chip" data-model="ae">Autoencoder</button>
                 <button class="chip" data-model="dl">Deep CNN</button>
+                <button class="chip" data-model="un">ResU-Net</button>
                 <button class="chip" data-model="ens">Ensemble</button>
               </div>
               <div class="sl">

@@ -1,0 +1,371 @@
+{
+ "config": {
+  "n_patches_strong": 256,
+  "n_patches_weak_per_worker": 128,
+  "repeats": 1,
+  "sweep": [
+   1,
+   2
+  ],
+  "batch_numpy": 256,
+  "seed": 42,
+  "numba": true,
+  "opencl": true
+ },
+ "machine": {
+  "python": "3.11.0",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "cpu_count_logical": 12,
+  "numpy": "2.2.1",
+  "ram_gb": 8.0,
+  "numba": "0.66.0",
+  "numba_threads": 12,
+  "blas": [
+   {
+    "user_api": "blas",
+    "internal_api": "openblas",
+    "num_threads": 12,
+    "prefix": "libscipy_openblas",
+    "filepath": "C:\\Users\\hello\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\numpy.libs\\libscipy_openblas64_-43e11ff0749b8cbe0a615c9cf6737e0e.dll",
+    "version": "0.3.28",
+    "threading_layer": "pthreads",
+    "architecture": "Haswell"
+   },
+   {
+    "user_api": "blas",
+    "internal_api": "openblas",
+    "num_threads": 12,
+    "prefix": "libscipy_openblas",
+    "filepath": "C:\\Users\\hello\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\scipy.libs\\libscipy_openblas-64eda39e79589aedb16f58e5547eb599.dll",
+    "version": "0.3.30",
+    "threading_layer": "pthreads",
+    "architecture": "Haswell"
+   },
+   {
+    "user_api": "openmp",
+    "internal_api": "openmp",
+    "num_threads": 12,
+    "prefix": "vcomp",
+    "filepath": "C:\\Windows\\System32\\vcomp140.dll",
+    "version": null
+   }
+  ],
+  "opencl": [
+   {
+    "platform": "AMD Accelerated Parallel Processing",
+    "devices": [
+     {
+      "name": "gfx90c",
+      "cus": 7,
+      "version": "OpenCL 2.0 AMD-APP (3444.0)"
+     }
+    ]
+   }
+  ]
+ },
+ "amdahl_fit": {},
+ "results": {
+  "strong": [
+   {
+    "model": "deepcnn",
+    "mode": "blas",
+    "p": 1,
+    "n_patches": 256,
+    "t_mean": 0.3190441000042483,
+    "t_min": 0.3190441000042483,
+    "t_std": 0.0,
+    "patches_per_s": 802.3969100089648,
+    "gmac_per_s": 2.100148738030504,
+    "speedup_ref": 1.0283,
+    "speedup_self": 1.0,
+    "efficiency": 1.0,
+    "karp_flatt": ""
+   },
+   {
+    "model": "deepcnn",
+    "mode": "blas",
+    "p": 2,
+    "n_patches": 256,
+    "t_mean": 0.3082925000344403,
+    "t_min": 0.3082925000344403,
+    "t_std": 0.0,
+    "patches_per_s": 830.3802394524728,
+    "gmac_per_s": 2.173390737449493,
+    "speedup_ref": 1.0642,
+    "speedup_self": 1.0349,
+    "efficiency": 0.5174,
+    "karp_flatt": 0.9326
+   },
+   {
+    "model": "deepcnn",
+    "mode": "numba",
+    "p": 1,
+    "n_patches": 256,
+    "t_mean": 0.514041599992197,
+    "t_min": 0.514041599992197,
+    "t_std": 0.0,
+    "patches_per_s": 498.01416851065363,
+    "gmac_per_s": 1.3034743958663482,
+    "speedup_ref": 0.6382,
+    "speedup_self": 1.0,
+    "efficiency": 1.0,
+    "karp_flatt": ""
+   },
+   {
+    "model": "deepcnn",
+    "mode": "numba",
+    "p": 2,
+    "n_patches": 256,
+    "t_mean": 0.326109700021334,
+    "t_min": 0.326109700021334,
+    "t_std": 0.0,
+    "patches_per_s": 785.0119146509674,
+    "gmac_per_s": 2.0546462247402215,
+    "speedup_ref": 1.0061,
+    "speedup_self": 1.5763,
+    "efficiency": 0.7881,
+    "karp_flatt": 0.2688
+   },
+   {
+    "model": "deepcnn",
+    "mode": "opencl",
+    "p": 1,
+    "n_patches": 256,
+    "t_mean": 0.07527349999872968,
+    "t_min": 0.07527349999872968,
+    "t_std": 0.0,
+    "patches_per_s": 3400.9312706904857,
+    "gmac_per_s": 8.90140705575412,
+    "speedup_ref": 4.3586,
+    "speedup_self": 1.0,
+    "efficiency": 1.0,
+    "karp_flatt": ""
+   },
+   {
+    "model": "deepcnn",
+    "mode": "processes",
+    "p": 1,
+    "n_patches": 256,
+    "t_mean": 0.25687529996503145,
+    "t_min": 0.25687529996503145,
+    "t_std": 0.0,
+    "patches_per_s": 996.5925101979419,
+    "gmac_per_s": 2.608425427011522,
+    "speedup_ref": 1.2772,
+    "speedup_self": 1.0,
+    "efficiency": 1.0,
+    "karp_flatt": ""
+   },
+   {
+    "model": "deepcnn",
+    "mode": "processes",
+    "p": 2,
+    "n_patches": 256,
+    "t_mean": 0.18426140001975,
+    "t_min": 0.18426140001975,
+    "t_std": 0.0,
+    "patches_per_s": 1389.3305921509373,
+    "gmac_per_s": 3.6363560893827027,
+    "speedup_ref": 1.7805,
+    "speedup_self": 1.3941,
+    "efficiency": 0.697,
+    "karp_flatt": 0.4346
+   },
+   {
+    "model": "deepcnn",
+    "mode": "threads",
+    "p": 1,
+    "n_patches": 256,
+    "t_mean": 0.30751800001598895,
+    "t_min": 0.30751800001598895,
+    "t_std": 0.0,
+    "patches_per_s": 832.4715951153743,
+    "gmac_per_s": 2.1788645346456543,
+    "speedup_ref": 1.0669,
+    "speedup_self": 1.0,
+    "efficiency": 1.0,
+    "karp_flatt": ""
+   },
+   {
+    "model": "deepcnn",
+    "mode": "threads",
+    "p": 2,
+    "n_patches": 256,
+    "t_mean": 0.19377000001259148,
+    "t_min": 0.19377000001259148,
+    "t_std": 0.0,
+    "patches_per_s": 1321.153945313334,
+    "gmac_per_s": 3.4579143518421827,
+    "speedup_ref": 1.6932,
+    "speedup_self": 1.587,
+    "efficiency": 0.7935,
+    "karp_flatt": 0.2602
+   },
+   {
+    "model": "resunet",
+    "mode": "blas",
+    "p": 1,
+    "n_patches": 256,
+    "t_mean": 0.6172673999681138,
+    "t_min": 0.6172673999681138,
+    "t_std": 0.0,
+    "patches_per_s": 414.7311197922071,
+    "gmac_per_s": 4.00562577600522,
+    "speedup_ref": 0.9321,
+    "speedup_self": 1.0,
+    "efficiency": 1.0,
+    "karp_flatt": ""
+   },
+   {
+    "model": "resunet",
+    "mode": "blas",
+    "p": 2,
+    "n_patches": 256,
+    "t_mean": 0.6158816999522969,
+    "t_min": 0.6158816999522969,
+    "t_std": 0.0,
+    "patches_per_s": 415.6642420449065,
+    "gmac_per_s": 4.0146382141107795,
+    "speedup_ref": 0.9342,
+    "speedup_self": 1.0022,
+    "efficiency": 0.5011,
+    "karp_flatt": 0.9955
+   },
+   {
+    "model": "resunet",
+    "mode": "numba",
+    "p": 1,
+    "n_patches": 256,
+    "t_mean": 2.015209599980153,
+    "t_min": 2.015209599980153,
+    "t_std": 0.0,
+    "patches_per_s": 127.03393235250627,
+    "gmac_per_s": 1.2269404671476114,
+    "speedup_ref": 0.2855,
+    "speedup_self": 1.0,
+    "efficiency": 1.0,
+    "karp_flatt": ""
+   },
+   {
+    "model": "resunet",
+    "mode": "numba",
+    "p": 2,
+    "n_patches": 256,
+    "t_mean": 1.2015753000159748,
+    "t_min": 1.2015753000159748,
+    "t_std": 0.0,
+    "patches_per_s": 213.0536471551941,
+    "gmac_per_s": 2.057750527967018,
+    "speedup_ref": 0.4788,
+    "speedup_self": 1.6771,
+    "efficiency": 0.8386,
+    "karp_flatt": 0.1925
+   },
+   {
+    "model": "resunet",
+    "mode": "opencl",
+    "p": 1,
+    "n_patches": 256,
+    "t_mean": 0.2510541999945417,
+    "t_min": 0.2510541999945417,
+    "t_std": 0.0,
+    "patches_per_s": 1019.7001285203188,
+    "gmac_per_s": 9.848639090896533,
+    "speedup_ref": 2.2917,
+    "speedup_self": 1.0,
+    "efficiency": 1.0,
+    "karp_flatt": ""
+   },
+   {
+    "model": "resunet",
+    "mode": "processes",
+    "p": 1,
+    "n_patches": 256,
+    "t_mean": 0.5760190000291914,
+    "t_min": 0.5760190000291914,
+    "t_std": 0.0,
+    "patches_per_s": 444.4297844116713,
+    "gmac_per_s": 4.292466408008585,
+    "speedup_ref": 0.9988,
+    "speedup_self": 1.0,
+    "efficiency": 1.0,
+    "karp_flatt": ""
+   },
+   {
+    "model": "resunet",
+    "mode": "processes",
+    "p": 2,
+    "n_patches": 256,
+    "t_mean": 0.3850846999557689,
+    "t_min": 0.3850846999557689,
+    "t_std": 0.0,
+    "patches_per_s": 664.7888114729159,
+    "gmac_per_s": 6.420774983488043,
+    "speedup_ref": 1.494,
+    "speedup_self": 1.4958,
+    "efficiency": 0.7479,
+    "karp_flatt": 0.3371
+   },
+   {
+    "model": "resunet",
+    "mode": "threads",
+    "p": 1,
+    "n_patches": 256,
+    "t_mean": 0.5489291999838315,
+    "t_min": 0.5489291999838315,
+    "t_std": 0.0,
+    "patches_per_s": 466.3625108803474,
+    "gmac_per_s": 4.504300751486399,
+    "speedup_ref": 1.0481,
+    "speedup_self": 1.0,
+    "efficiency": 1.0,
+    "karp_flatt": ""
+   },
+   {
+    "model": "resunet",
+    "mode": "threads",
+    "p": 2,
+    "n_patches": 256,
+    "t_mean": 0.3934749999898486,
+    "t_min": 0.3934749999898486,
+    "t_std": 0.0,
+    "patches_per_s": 650.6131266449066,
+    "gmac_per_s": 6.283861002767114,
+    "speedup_ref": 1.4622,
+    "speedup_self": 1.3951,
+    "efficiency": 0.6975,
+    "karp_flatt": 0.4336
+   }
+  ],
+  "weak": []
+ },
+ "best": {
+  "deepcnn": {
+   "mode": "opencl",
+   "p": 1,
+   "t_mean": 0.07527349999872968,
+   "speedup_ref": 4.3586,
+   "serial_t": 0.3190441000042483
+  },
+  "resunet": {
+   "mode": "opencl",
+   "p": 1,
+   "t_mean": 0.2510541999945417,
+   "speedup_ref": 2.2917,
+   "serial_t": 0.6172673999681138
+  }
+ },
+ "cpu_vs_gpu": {
+  "deepcnn": {
+   "cpu_serial_t": 0.3190441000042483,
+   "gpu_t": 0.07527349999872968,
+   "gpu_vs_cpu_serial": 4.238
+  },
+  "resunet": {
+   "cpu_serial_t": 0.6172673999681138,
+   "gpu_t": 0.2510541999945417,
+   "gpu_vs_cpu_serial": 2.459
+  }
+ }
+}

@@ -267,9 +267,9 @@ function MapEngine(root, full) {
     if (!G.ready || !D.evi) return;
     var aff = D.evi.aff, sz = D.evi.size;
     var m = G.model;
-    var isDl = (m === 'dl');
-    var sw = isDl ? D.grid.dw : D.grid.sw;
-    var sh = isDl ? D.grid.dh : D.grid.sh;
+    var isQ = (m === 'dl' || m === 'un');
+    var sw = isQ ? D.grid.dw : D.grid.sw;
+    var sh = isQ ? D.grid.dh : D.grid.sh;
     var off = document.createElement('canvas');
     off.width = sw; off.height = sh;
     var g = off.getContext('2d');
@@ -279,24 +279,26 @@ function MapEngine(root, full) {
       if (sc >= t[2]) { o[i] = 168; o[i + 1] = 85; o[i + 2] = 247; o[i + 3] = 225; }
       else if (sc >= t[1]) { o[i] = 239; o[i + 1] = 68; o[i + 2] = 68; o[i + 3] = 165; }
     }
-    if (isDl) {
-      var dsrc = G.grids.dl.data;
+    if (m === 'dl' || m === 'un') {
+      var qsrc = G.grids[m].data;
       for (var i = 0; i < img.data.length; i += 4) {
-        var vd = dsrc[i];
+        var vd = qsrc[i];
         if (vd === 255) continue;
         paint(i, vd / 254);
       }
     } else if (m === 'ens') {
-      /* mean(IF, AE, deep-CNN); one DL cell covers a 2x2 half-res block */
-      var A = G.grids.if.data, B = G.grids.ae.data, C = G.grids.dl.data;
+      /* mean(IF, AE, deep-CNN, ResU-Net); one DL/UN cell = 2x2 half-res */
+      var A = G.grids.if.data, B = G.grids.ae.data, C = G.grids.dl.data,
+          U = G.grids.un.data;
       var dw = D.grid.dw;
       for (var yy = 0; yy < sh; yy++) {
         for (var xx = 0; xx < sw; xx++) {
           var ei = (yy * sw + xx) * 4;
           if (A[ei] === 255 || B[ei] === 255) continue;
-          var dv = C[(((yy >> 1) * dw) + (xx >> 1)) * 4];
-          if (dv === 255) continue;
-          paint(ei, ((A[ei] + B[ei] + dv) / 3) / 254);
+          var ci = (((yy >> 1) * dw) + (xx >> 1)) * 4;
+          var dv = C[ci], uv = U[ci];
+          if (dv === 255 || uv === 255) continue;
+          paint(ei, ((A[ei] + B[ei] + dv + uv) / 4) / 254);
         }
       }
     } else {
@@ -313,7 +315,7 @@ function MapEngine(root, full) {
     var cg = dst.getContext('2d');
     cg.imageSmoothingEnabled = true;
     /* source grid -> grid px (x2 half-res / x4 quarter-res) -> 3857 via affine */
-    var k = isDl ? 4 : 2;
+    var k = isQ ? 4 : 2;
     cg.setTransform(k * aff[0], k * aff[3], k * aff[1], k * aff[4], aff[2], aff[5]);
     cg.drawImage(off, 0, 0);
     var url = dst.toDataURL('image/png');

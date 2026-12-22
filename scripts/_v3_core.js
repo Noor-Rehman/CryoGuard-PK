@@ -18,20 +18,21 @@ function signed(x, d) {
 var CATN = ['Baseline', 'Watch', 'Elevated', 'Urgent Review'];
 var CATC = ['#2ecc71', '#f5c518', '#ef4444', '#a855f7'];
 var MODELN = { if: 'IsolationForest', ae: 'CNN Autoencoder', dl: 'Deep CNN (live)',
-               ens: 'Ensemble (mean)' };
+               un: 'Residual U-Net (live)', ens: 'Ensemble (mean)' };
 var MODELC = {
   if: 'n_estimators=200, seed=42, 150k px',
   ae: '97,592 params, 16ch, 32x32 patches',
   dl: '17,693 params, 5ch, 16x16 cells, live fwd',
-  ens: 'pixel-wise mean(IF, AE, DeepCNN)'
+  un: '105,461 params, residual U-Net, BN+skips, live fwd',
+  ens: 'pixel-wise mean(IF, AE, DeepCNN, ResU-Net)'
 };
 
 var G = {
   model: 'if',
   thr: {}, def: {}, counts: {}, scan: null,
-  grids: {}, feats: [], ready: false, maps: [], cnn: null
+  grids: {}, feats: [], ready: false, maps: [], cnn: null, unet: null
 };
-['if', 'ae', 'dl', 'ens'].forEach(function (m) {
+['if', 'ae', 'dl', 'un', 'ens'].forEach(function (m) {
   G.thr[m] = D.models[m].thresholds.slice();
   G.def[m] = D.models[m].thresholds.slice();
   G.counts[m] = D.models[m].counts.slice();
@@ -84,14 +85,15 @@ function b64img(b64) {
 function decodeAll() {
   var t0 = performance.now();
   return Promise.all([b64img(D.grid.if), b64img(D.grid.ae),
-                      b64img(D.grid.dl)]).then(function (r) {
-    G.grids.if = r[0]; G.grids.ae = r[1]; G.grids.dl = r[2];
+                      b64img(D.grid.dl), b64img(D.grid.un)]).then(function (r) {
+    G.grids.if = r[0]; G.grids.ae = r[1]; G.grids.dl = r[2]; G.grids.un = r[3];
     /* actual PNG stride (ceil(3133/2)=1567) - payload floor value drifts by 1/row */
     D.grid.sw = G.grids.if.width;
     D.grid.sh = G.grids.if.height;
     D.grid.dw = G.grids.dl.width;
     D.grid.dh = G.grids.dl.height;
     decodeCNN();                       /* deep-CNN weights -> Float32Array */
+    decodeUN();                        /* ResU-Net weights -> Float32Array */
     return Promise.all(D.feat.png.map(b64img));
   }).then(function (fs) {
     G.feats = fs; G.ready = true;
@@ -149,7 +151,9 @@ function decodeCNN() {
     else { h <<= 1; w <<= 1; }
   });
 }
-function cnnConv(x, h, w, C, L) {
+function cnnConv(x, h, w, C, L, reluFlag) {
+  /* reluFlag overrides L.relu (ResU-Net defers ReLU past the skip add) */
+  var rl = reluFlag === undefined ? !!L.relu : !!reluFlag;
   var O = L.oc, k = L.k, p = k >> 1, hp = h + 2 * p, wp = w + 2 * p, K2 = k * k;
   var xp;
   if (p) {                                   /* zero-pad */
@@ -174,7 +178,7 @@ function cnnConv(x, h, w, C, L) {
               s += xp[xpI + kx * C] * L.w[wI + ky * k + kx];
           }
         }
-        out[oi + oc] = (L.relu && s < 0) ? 0 : s;
+        out[oi + oc] = (rl && s < 0) ? 0 : s;
       }
     }
   return out;
@@ -212,10 +216,8 @@ function cnnForward(patch) {                /* patch: P*P*5 HWC, normalized */
   }
   return a;
 }
-function deepCNNLive(c, r) {                /* full-res col/row -> live score */
-  if (!G.cnn || !G.feats.length) return null;
-  var W = G.cnn, P = W.patch, half = P >> 1;
-  var dw = D.grid.dw, dh = D.grid.dh;
+function patchAt(c, r, mean, std, P) {   /* clamped 16x16x5 HWC patch */
+  var half = P >> 1, dw = D.grid.dw, dh = D.grid.dh;
   var cy = r >> 2, cx = c >> 2;
   var x = new Float32Array(P * P * 5);
   for (var y = 0; y < P; y++) {
@@ -229,10 +231,16 @@ function deepCNNLive(c, r) {                /* full-res col/row -> live score */
         var b = G.feats[ch].data[(sy * dw + sx) * 4];
         if (b === 255) { x[di + ch] = 0; continue; }        /* missing -> mean */
         var rg = D.feat.ranges[ch];
-        x[di + ch] = ((rg.lo + (b / 254) * (rg.hi - rg.lo)) - W.mean[ch]) / W.std[ch];
+        x[di + ch] = ((rg.lo + (b / 254) * (rg.hi - rg.lo)) - mean[ch]) / std[ch];
       }
     }
   }
+  return x;
+}
+function deepCNNLive(c, r) {                /* full-res col/row -> live score */
+  if (!G.cnn || !G.feats.length) return null;
+  var W = G.cnn, P = W.patch;
+  var x = patchAt(c, r, W.mean, W.std, P);
   var t0 = performance.now();
   var y2 = cnnForward(x);
   var ms = performance.now() - t0;
@@ -240,6 +248,111 @@ function deepCNNLive(c, r) {                /* full-res col/row -> live score */
   for (var i = 0; i < n; i++) { var d = y2[i] - x[i]; s += d * d; }
   var mse = s / n;
   var sc = (mse - W.lo) / (W.hi - W.lo);
+  if (sc < 0) sc = 0; else if (sc > 1) sc = 1;
+  return { score: sc, mse: mse, ms: ms };
+}
+
+/* ============================================================
+   Residual U-Net (step 17) - live in-browser forward pass.
+   Encoder-decoder conv autoencoder with BatchNorm (running stats),
+   two residual blocks, skip concatenations (U-Net), dropout = identity
+   at inference. Forward order per conv: conv -> BN -> [+skip] -> ReLU.
+   Weights ship base64-float32 in D.models.un.weights; the browser
+   replays the exact NumPy math on every map click.
+   ============================================================ */
+function decodeUN() {
+  G.unet = null;
+  var M = D.models.un;
+  if (!M || !M.weights || !M.weights.layers) return;
+  G.unet = {
+    patch: M.weights.patch,
+    mean: M.weights.mean, std: M.weights.std,
+    lo: M.weights.mse_lo, hi: M.weights.mse_hi,
+    ops: M.weights.ops,
+    layers: M.weights.layers.map(function (L) {
+      var e = { ic: L.ic, oc: L.oc, relu: L.relu, bn: L.bn, res: L.res,
+                k: L.k, w: b64f32(L.w), b: b64f32(L.b) };
+      if (L.bn) {
+        e.g = b64f32(L.g); e.b2 = b64f32(L.b2);
+        e.rm = b64f32(L.rm); e.rv = b64f32(L.rv);
+      }
+      return e;
+    }),
+    macs: M.weights.macs || 0
+  };
+}
+function unBN(y, h, w, C, L) {             /* BatchNorm, running statistics */
+  var out = new Float32Array(y.length), n = h * w;
+  for (var c = 0; c < C; c++) {
+    var inv = 1 / Math.sqrt(L.rv[c] + 1e-5), g = L.g[c], rm = L.rm[c], b = L.b2[c];
+    for (var i = 0; i < n; i++) {
+      var idx = i * C + c;
+      out[idx] = g * (y[idx] - rm) * inv + b;
+    }
+  }
+  return out;
+}
+function unAdd(a, b, n) {                  /* residual add (pure) */
+  var out = new Float32Array(n);
+  for (var i = 0; i < n; i++) out[i] = a[i] + b[i];
+  return out;
+}
+function unReLU(a) {
+  var out = new Float32Array(a.length);
+  for (var i = 0; i < a.length; i++) out[i] = a[i] > 0 ? a[i] : 0;
+  return out;
+}
+function unCat(a, b, h, w, Ca, Cb) {       /* channel concat, HWC layout */
+  var C = Ca + Cb, out = new Float32Array(h * w * C), n = h * w;
+  for (var i = 0; i < n; i++) {
+    var oa = i * Ca, ob = i * Cb, o = i * C;
+    for (var c = 0; c < Ca; c++) out[o + c] = a[oa + c];
+    for (var d = 0; d < Cb; d++) out[o + Ca + d] = b[ob + d];
+  }
+  return out;
+}
+function unForward(patch) {                /* patch: P*P*5 HWC, normalized */
+  var U = G.unet, ops = U.ops, acts = [], chans = [];
+  var a = patch, h = U.patch, w = U.patch, C = 5, li = 0;
+  for (var i = 0; i < ops.length; i++) {
+    var op = ops[i];
+    if (op.t === 'conv') {
+      var L = U.layers[li++];
+      var skip = L.res ? a : null;         /* input of this block */
+      a = cnnConv(a, h, w, L.ic, L, false);   /* conv + optional BN, no ReLU */
+      if (L.bn) a = unBN(a, h, w, L.oc, L);
+      if (skip) a = unAdd(a, skip, h * w * L.oc);
+      if (L.relu) a = unReLU(a);           /* ReLU last, as in the trainer */
+      C = L.oc;
+    } else if (op.t === 'pool') {
+      a = cnnPool(a, h, w, C); h >>= 1; w >>= 1;
+    } else if (op.t === 'up') {
+      a = cnnUp(a, h, w, C); h <<= 1; w <<= 1;
+    } else if (op.t === 'cat') {
+      /* Python: acts = [input] + one entry per op, so acts[src] is the
+         output of op index src-1 (input lives at 0).  Python concat order
+         is [current, skip] -- keep both exactly. */
+      var si = op.src - 1;
+      var Csrc = chans[si];                /* channels of the skip act */
+      a = unCat(a, acts[si], h, w, C, Csrc);
+      C = C + Csrc;
+    } /* op.t === 'drop' -> identity at inference */
+    acts[i] = a;
+    chans[i] = C;
+  }
+  return a;
+}
+function unLive(c, r) {                   /* full-res col/row -> live score */
+  if (!G.unet || !G.feats.length) return null;
+  var U = G.unet, P = U.patch;
+  var x = patchAt(c, r, U.mean, U.std, P);
+  var t0 = performance.now();
+  var y2 = unForward(x);
+  var ms = performance.now() - t0;
+  var s = 0, n = P * P * 5;
+  for (var i = 0; i < n; i++) { var d = y2[i] - x[i]; s += d * d; }
+  var mse = s / n;
+  var sc = (mse - U.lo) / (U.hi - U.lo);
   if (sc < 0) sc = 0; else if (sc > 1) sc = 1;
   return { score: sc, mse: mse, ms: ms };
 }
@@ -323,11 +436,20 @@ function predict(col, row) {
   out.dlLive = deepCNNLive(c, r);
   out.dl = out.dlLive ? out.dlLive.score
                       : (out.dlGrid === null ? 0 : out.dlGrid);
+  /* Residual U-Net: grid byte (1/4 res) + LIVE forward pass */
+  var uvi = G.grids.un.data[((r >> 2) * D.grid.dw + (c >> 2)) * 4];
+  out.unGrid = uvi === 255 ? null : uvi / 254;
+  out.unLive = unLive(c, r);
+  out.un = out.unLive ? out.unLive.score
+                      : (out.unGrid === null ? 0 : out.unGrid);
+  /* ensemble = pixel-wise mean of the 4 scores (grid basis where available) */
   out.ens = (out.if + out.ae +
-             (out.dlGrid === null ? out.dl : out.dlGrid)) / 3;
+             (out.dlGrid === null ? out.dl : out.dlGrid) +
+             (out.unGrid === null ? out.un : out.unGrid)) / 4;
   out.cIf = cat(out.if, G.thr.if);
   out.cAe = cat(out.ae, G.thr.ae);
   out.cDl = cat(out.dl, G.thr.dl);
+  out.cUn = cat(out.un, G.thr.un);
   out.cEns = cat(out.ens, G.thr.ens);
   /* features at 1/4 res */
   var fstep = D.feat.step, sh = D.feat.shape[1], fw = D.feat.shape[1];
@@ -361,10 +483,11 @@ function pcardHTML(p) {
   g += '<div class="pcoord"><b style="color:#eaf3ff">' + f(ll.lat, 5) + '&deg;N ' + f(ll.lon, 5) +
        '&deg;E</b><br>row ' + Math.floor(p.row) + ' &middot; col ' + Math.floor(p.col) +
        ' &middot; UTM ' + Math.round(ut.x) + 'E ' + Math.round(ut.y) + 'N</div>';
-  var ORDER = ['if', 'ae', 'dl', 'ens'];
+  var ORDER = ['if', 'ae', 'dl', 'un', 'ens'];
   var rows = [['IsolationForest', p.if, p.cIf],
               ['CNN Autoencoder', p.ae, p.cAe],
               ['Deep CNN &middot; live', p.dl, p.cDl],
+              ['Residual U-Net &middot; live', p.un, p.cUn],
               ['Ensemble', p.ens, p.cEns]];
   rows.forEach(function (r, i) {
     var act = (G.model === ORDER[i]);
@@ -380,6 +503,15 @@ function pcardHTML(p) {
       ' ms) &mdash; ' + (dv !== null && dv <= 0.004
         ? 'matches the embedded grid (&Delta;' + f(dv, 4) + ')'
         : 'grid score ' + (p.dlGrid === null ? 'n/a' : f(p.dlGrid, 4))) + '.</div>';
+  }
+  if (p.unLive) {
+    var uv = p.unGrid === null ? null : Math.abs(p.un - p.unGrid);
+    g += '<div class="pnote" style="color:#c4b5fd">Residual U-Net forward pass ' +
+      'ran in-browser (' + nf(D.models.un.params_n) + ' params, ' +
+      nf(D.models.un.weights ? G.unet.macs : 0) + ' MACs, ' + f(p.unLive.ms, 1) +
+      ' ms) &mdash; ' + (uv !== null && uv <= 0.004
+        ? 'matches the embedded grid (&Delta;' + f(uv, 4) + ')'
+        : 'grid score ' + (p.unGrid === null ? 'n/a' : f(p.unGrid, 4))) + '.</div>';
   }
   var fl = ['|&Delta;VV|', '|&Delta;VH|', '&Delta;NDSI', 'Slope', 'Elevation'];
   var fu = ['dB', 'dB', '', '&deg;', 'm'];
@@ -490,8 +622,17 @@ function renderAlerts() {
         '<span class="go2">&rarr;</span></div>';
     }).join('');
     $('#bellcnt').textContent = A.length;
+    /* unread state: if a notification's content changed after it was read
+       (threshold move / model switch), raise the red dot again */
+    var sig = A.map(function (a) { return a.t + '|' + a.s; }).join(';');
+    if (lastBellSig !== null && sig !== lastBellSig && G.bellRead) {
+      var bb = $('#bellbtn'); if (bb) bb.classList.remove('read');
+      G.bellRead = false;
+    }
+    lastBellSig = sig;
   }
 }
+var lastBellSig = null;
 function hexA(hex, a) {
   var n = parseInt(hex.slice(1), 16);
   return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
@@ -500,7 +641,7 @@ function hexA(hex, a) {
 /* ---------------- router ---------------- */
 var PILL = { overview: 'overview', data: 'overview', map: 'map', lake: 'map',
              slope: 'map', review: 'map', analytics: 'analytics',
-             reports: 'reports', settings: 'settings' };
+             perf: 'analytics', reports: 'reports', settings: 'settings' };
 function go(v) {
   var target = $('#v-' + v); if (!target) return;
   $$('.view').forEach(function (s) { s.classList.remove('on'); });
@@ -522,16 +663,24 @@ function wireNav() {
 
 /* ---------------- bell ---------------- */
 function closeBell() { var p = $('#bellpanel'); if (p) p.classList.remove('on'); }
+function markBellRead() {
+  G.bellRead = true;
+  var b = $('#bellbtn'); if (b) b.classList.add('read');
+}
 function wireBell() {
   var btn = $('#bellbtn'), panel = $('#bellpanel');
   btn.addEventListener('click', function (e) {
-    e.stopPropagation(); panel.classList.toggle('on');
+    e.stopPropagation();
+    if (panel.classList.toggle('on')) markBellRead();   /* opened -> mark read */
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest('#bellpanel') && !e.target.closest('#bellbtn')) closeBell();
   });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeBell();
+  });
   $('#alerts-all').addEventListener('click', function (e) {
-    e.stopPropagation(); panel.classList.add('on');
+    e.stopPropagation(); panel.classList.add('on'); markBellRead();
   });
 }
 
@@ -583,7 +732,7 @@ function runPrediction() {
   if (!G.ready) { toast('Decoding model grids... try again in a second'); return; }
   var t0 = performance.now();
   var t = G.thr, res = {};
-  ['if', 'ae', 'dl'].forEach(function (m) {
+  ['if', 'ae', 'dl', 'un'].forEach(function (m) {
     var d = G.grids[m].data, tt = t[m], c = [0, 0, 0, 0];
     for (var i = 0; i < d.length; i += 4) {
       var v = d[i]; if (v === 255) continue;
@@ -591,16 +740,19 @@ function runPrediction() {
     }
     res[m] = c;
   });
-  /* ensemble = mean(IF, AE, deep-CNN); DL cell covers a 2x2 half-res block */
-  var A = G.grids.if.data, B = G.grids.ae.data, C = G.grids.dl.data;
+  /* ensemble = mean(IF, AE, deep-CNN, ResU-Net); DL/UN cells cover a 2x2
+     half-res block each */
+  var A = G.grids.if.data, B = G.grids.ae.data, C = G.grids.dl.data,
+      U = G.grids.un.data;
   var dw = D.grid.dw, sw = D.grid.sw, te = t.ens, ce = [0, 0, 0, 0];
   for (var gy = 0; gy < D.grid.sh; gy++) {
     for (var gx = 0; gx < sw; gx++) {
       var i = (gy * sw + gx) * 4;
       if (A[i] === 255 || B[i] === 255) continue;
-      var dv = C[(((gy >> 1) * dw) + (gx >> 1)) * 4];
-      if (dv === 255) continue;
-      ce[cat(((A[i] + B[i] + dv) / 3) / 254, te) - 1]++;
+      var ci = (((gy >> 1) * dw) + (gx >> 1)) * 4;
+      var dv = C[ci], uv = U[ci];
+      if (dv === 255 || uv === 255) continue;
+      ce[cat(((A[i] + B[i] + dv + uv) / 4) / 254, te) - 1]++;
     }
   }
   res.ens = ce;
@@ -608,7 +760,7 @@ function runPrediction() {
      keep total exact on category 1 */
   var V = D.models.valid_px;
   Object.keys(res).forEach(function (m) {
-    var c = res[m].map(function (x) { return x * (m === 'dl' ? 16 : 4); });
+    var c = res[m].map(function (x) { return x * (m === 'dl' || m === 'un' ? 16 : 4); });
     var rest = c[1] + c[2] + c[3];
     c[0] = Math.max(0, V - rest);
     res[m] = c;
@@ -617,7 +769,8 @@ function runPrediction() {
   var ms = Math.round(performance.now() - t0);
   var cells = D.grid.sw * D.grid.sh;
   renderRisk();
-  toast('Prediction re-run on ' + nf(cells) + ' cells x 4 models in ' + ms + ' ms');
+  toast('Prediction re-run on ' + nf(cells) + ' cells x ' +
+        Object.keys(res).length + ' models in ' + ms + ' ms');
 }
 
 /* ---------------- exports ---------------- */
@@ -683,9 +836,19 @@ function wireExports() {
   $('#exp-analytics').addEventListener('click', function () {
     var rows = [], n = D.scatter.if.length;
     for (var i = 0; i < n; i++) rows.push({ if_score: D.scatter.if[i], ae_score: D.scatter.ae[i],
-      dl_score: D.scatter.dl[i], ens_score: D.scatter.ens[i], category: CATN[D.scatter.cat[i] - 1] });
+      dl_score: D.scatter.dl[i], un_score: D.scatter.un[i], ens_score: D.scatter.ens[i],
+      category: CATN[D.scatter.cat[i] - 1] });
     dl('score_sample_1500.csv', csvOf(
-      [{ k: 'if_score' }, { k: 'ae_score' }, { k: 'dl_score' }, { k: 'ens_score' }, { k: 'category' }], rows));
+      [{ k: 'if_score' }, { k: 'ae_score' }, { k: 'dl_score' }, { k: 'un_score' },
+       { k: 'ens_score' }, { k: 'category' }], rows));
+  });
+  $('#exp-perf').addEventListener('click', function () {
+    if (!D.perf) { toast('No benchmark data yet - run step 18'); return; }
+    dl('cryoguard_scaling.csv', csvOf(
+      [{ k: 'model' }, { k: 'mode' }, { k: 'p' }, { k: 'n_patches' }, { k: 't_mean' },
+       { k: 'speedup_ref' }, { k: 'speedup_self' }, { k: 'efficiency' },
+       { k: 'karp_flatt' }, { k: 'patches_per_s' }, { k: 'gmac_per_s' }],
+      D.perf.results.strong || []));
   });
 }
 
